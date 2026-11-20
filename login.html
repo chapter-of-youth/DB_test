@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <style id="hideUntilChecked">html { visibility: hidden; }</style>
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>로그인</title>
+</head>
+<body class="page-login">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+  </header>
+  <main>
+  <div class="auth-card">
+  <h1 id="title">로그인</h1>
+  <form id="authForm">
+    <div id="nameRow" hidden>
+      <label for="name">이름 *</label>
+      <input type="text" id="name" autocomplete="name">
+    </div>
+    <div>
+      <label for="email">이메일</label>
+      <input type="email" id="email" required autocomplete="email">
+    </div>
+    <div id="passwordRow">
+      <label for="password">비밀번호</label>
+      <input type="password" id="password" required autocomplete="current-password">
+    </div>
+    <div id="birthRow" hidden>
+      <label for="birthdate">생년월일 *</label>
+      <input type="date" id="birthdate">
+    </div>
+    <div id="colorRow" hidden>
+      <label for="favoriteColor">좋아하는 색 *</label>
+      <input type="color" id="favoriteColor" value="#0b3d91">
+    </div>
+    <div id="bioRow" hidden>
+      <label for="bio">한줄 소개 (선택)</label>
+      <input type="text" id="bio" maxlength="40" autocomplete="off">
+    </div>
+    <button type="submit" id="submitBtn">로그인</button>
+  </form>
+  <p class="forgot" id="forgotRow"><a href="#" id="forgotLink">비밀번호를 잊으셨나요?</a></p>
+  <p id="result"></p>
+  <p class="toggle">
+    <span id="toggleText">계정이 없나요?</span>
+    <a href="#" id="toggleLink">회원가입</a>
+  </p>
+  </div>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    // 화면 모드: "login"(로그인) | "signup"(회원가입) | "reset"(비밀번호 재설정)
+    let mode = "login";
+
+    // 이미 로그인되어 있으면 화면을 보여주지 않고 바로 이동
+    (async () => {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        updateTheme(data && data.session); // 로그아웃 상태면 기본 남색으로 복귀
+        if (data && data.session) {
+          location.replace("index.html");
+          return;
+        }
+      } catch (err) {
+        // 확인 실패 시 로그인 화면을 그대로 보여준다
+      }
+      document.getElementById("hideUntilChecked").remove();
+    })();
+
+    const titleEl = document.getElementById("title");
+    const submitBtn = document.getElementById("submitBtn");
+    const toggleText = document.getElementById("toggleText");
+    const toggleLink = document.getElementById("toggleLink");
+    const passwordEl = document.getElementById("password");
+    const result = document.getElementById("result");
+    const nameRow = document.getElementById("nameRow");
+    const nameEl = document.getElementById("name");
+
+    function toKoreanError(error) {
+      const code = error.code || "";
+      const msg = error.message || "";
+      if (code === "user_already_exists" || /already registered/i.test(msg)) {
+        return "이미 가입된 이메일이에요";
+      }
+      if (code === "invalid_credentials" || /invalid login credentials/i.test(msg)) {
+        return "이메일이나 비밀번호가 맞지 않아요";
+      }
+      return "실패했어요: " + msg;
+    }
+
+    function render() {
+      const isSignUp = mode === "signup";
+      const isReset = mode === "reset";
+      nameRow.hidden = !isSignUp;
+      document.getElementById("bioRow").hidden = !isSignUp;
+      document.getElementById("birthRow").hidden = !isSignUp;
+      document.getElementById("colorRow").hidden = !isSignUp;
+      // 숨겨진 required 칸이 제출을 막지 않도록 재설정 화면에서는 required를 끈다
+      document.getElementById("passwordRow").hidden = isReset;
+      passwordEl.required = !isReset;
+      document.getElementById("forgotRow").hidden = mode !== "login";
+      const label = isReset ? "비밀번호 재설정" : isSignUp ? "회원가입" : "로그인";
+      document.title = label;
+      titleEl.textContent = label;
+      submitBtn.textContent = isReset ? "재설정 링크 보내기" : label;
+      toggleText.textContent = isReset ? "" : isSignUp ? "이미 계정이 있나요?" : "계정이 없나요?";
+      toggleLink.textContent = isReset ? "로그인으로 돌아가기" : isSignUp ? "로그인" : "회원가입";
+      passwordEl.autocomplete = isSignUp ? "new-password" : "current-password";
+      result.textContent = "";
+    }
+
+    toggleLink.addEventListener("click", (e) => {
+      e.preventDefault();
+      mode = mode === "login" ? "signup" : "login"; // 재설정 화면에서는 로그인으로 복귀
+      render();
+    });
+
+    document.getElementById("forgotLink").addEventListener("click", (e) => {
+      e.preventDefault();
+      mode = "reset";
+      render();
+    });
+
+    document.getElementById("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      if (mode === "reset") {
+        result.textContent = "보내는 중...";
+        try {
+          const { error } = await supabaseClient.auth.resetPasswordForEmail(
+            document.getElementById("email").value,
+            { redirectTo: new URL("new-password.html", location.href).href }
+          );
+          result.textContent = error ? toKoreanError(error) : "이메일을 확인해주세요";
+        } catch (err) {
+          result.textContent = "실패했어요: " + err.message;
+        }
+        return;
+      }
+
+      const isSignUp = mode === "signup";
+      const credentials = {
+        email: document.getElementById("email").value,
+        password: passwordEl.value
+      };
+      const name = nameEl.value.trim();
+      if (isSignUp && !name) {
+        result.textContent = "이름을 입력해주세요";
+        return;
+      }
+      if (isSignUp && !document.getElementById("birthdate").value) {
+        result.textContent = "생년월일을 선택해주세요";
+        return;
+      }
+      result.textContent = isSignUp ? "가입 중..." : "로그인 중...";
+      try {
+        const { data, error } = isSignUp
+          ? await supabaseClient.auth.signUp({
+              ...credentials,
+              options: {
+                data: {
+                  name,
+                  bio: document.getElementById("bio").value.trim().slice(0, 40),
+                  birthdate: document.getElementById("birthdate").value,
+                  favorite_color: document.getElementById("favoriteColor").value
+                }
+              }
+            })
+          : await supabaseClient.auth.signInWithPassword(credentials);
+        if (error) {
+          result.textContent = toKoreanError(error);
+        } else if (isSignUp && data && data.user
+                   && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          // 이메일 확인이 켜져 있으면 중복 가입도 오류 없이 빈 identities로 돌아온다
+          result.textContent = "이미 가입된 이메일이에요";
+        } else {
+          location.href = "index.html";
+        }
+      } catch (err) {
+        result.textContent = "실패했어요: " + err.message;
+      }
+    });
+  </script>
+</body>
+</html>

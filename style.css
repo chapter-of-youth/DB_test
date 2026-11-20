@@ -1,0 +1,392 @@
+/* ==========================================================
+   공통 (모든 페이지)
+   ========================================================== */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css");
+
+:root {
+  /* 메인 컬러: 기본은 남색(딥 블루). 로그인 후에는 theme.js가 사용자가 고른 색으로 덮어쓴다 */
+  --blue-700: #0b3d91;
+  --on-main: #fff; /* 메인 컬러 위에 올라가는 글자색 (theme.js가 밝기에 맞춰 조정) */
+  /* 나머지 톤은 메인 컬러에서 자동 계산 */
+  --blue-600: color-mix(in srgb, var(--blue-700) 85%, white);
+  --blue-900: color-mix(in srgb, var(--blue-700) 60%, black);
+  --blue-50: color-mix(in srgb, var(--blue-700) 8%, white);
+  --text: #1b2433;
+  --muted: #5d6b82;
+  --border: #d5deec;
+  --danger: #c62828;
+  --bg: #f6f8fc;
+  --surface: #fff; /* 카드·입력 칸 배경 */
+  --heading: var(--blue-900); /* 제목 글자색 */
+  --link: var(--blue-700); /* 배경 위에 올라가는 강조 글자·링크색 */
+}
+
+/* 다크 모드: theme.js가 <html data-mode="dark">를 붙인다 */
+html[data-mode="dark"] {
+  color-scheme: dark;
+  --text: #e6ebf5;
+  --muted: #9aa8bf;
+  --border: #2b3a52;
+  --danger: #ff8a8a;
+  --bg: #0e1522;
+  --surface: #172131;
+  --heading: color-mix(in srgb, var(--blue-700) 35%, white);
+  --link: color-mix(in srgb, var(--blue-700) 50%, white);
+  --blue-50: color-mix(in srgb, var(--blue-700) 25%, #172131);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.6;
+}
+
+a {
+  color: var(--link);
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  height: 64px;
+  background: var(--blue-700);
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--on-main);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.logo-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--on-main);
+  color: var(--blue-700);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.welcome {
+  color: var(--on-main);
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+.site-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.site-nav a {
+  padding: 8px 14px;
+  border-radius: 8px;
+  color: var(--on-main);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.site-nav a:hover {
+  background: color-mix(in srgb, var(--on-main) 16%, transparent);
+}
+
+/* ==========================================================
+   홈 (index.html)  — body.page-home
+   ========================================================== */
+.page-home main {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 72px 24px;
+}
+
+.page-home .birthday-banner {
+  margin-bottom: 32px;
+  padding: 18px 20px;
+  font-size: 22px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--heading);
+  background: var(--blue-50);
+  border: 1px solid var(--blue-600);
+  border-radius: 14px;
+}
+
+.page-home h1 {
+  margin: 0 0 12px;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--heading);
+}
+
+.page-home .lead {
+  margin: 0;
+  font-size: 18px;
+  color: var(--muted);
+}
+
+/* ==========================================================
+   마이페이지 (mypage.html)  — body.page-mypage
+   ========================================================== */
+.page-mypage main {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 56px 16px;
+}
+
+.page-mypage h1 {
+  margin: 0 0 20px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--heading);
+}
+
+.page-mypage .profile-card {
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(11, 61, 145, 0.08);
+}
+
+.page-mypage .profile-item + .profile-item {
+  margin-top: 18px;
+}
+
+.page-mypage .profile-label {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--link);
+}
+
+.page-mypage .profile-name {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.page-mypage .profile-meta {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.page-mypage .color-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+
+.page-mypage .settings-card {
+  margin-top: 20px;
+  padding: 24px 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(11, 61, 145, 0.08);
+}
+
+.page-mypage .settings-card h2 {
+  margin: 0 0 16px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--heading);
+}
+
+.page-mypage .setting-item + .setting-item {
+  margin-top: 18px;
+}
+
+.page-mypage .mode-options {
+  display: flex;
+  gap: 20px;
+}
+
+.page-mypage .settings-card label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.page-mypage .settings-card input {
+  accent-color: var(--blue-700);
+  cursor: pointer;
+}
+
+.page-mypage .settings-card input:disabled {
+  cursor: not-allowed;
+}
+
+.page-mypage .setting-hint {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.page-mypage .setting-status {
+  min-height: 1.4em;
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.page-mypage .setting-status.error {
+  color: var(--danger);
+}
+
+.page-mypage .logout-btn {
+  width: 100%;
+  margin-top: 20px;
+  padding: 12px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--link);
+  background: var(--surface);
+  border: 1px solid var(--blue-700);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.page-mypage .logout-btn:hover {
+  background: var(--blue-50);
+}
+
+/* ==========================================================
+   로그인 / 회원가입 (login.html), 비밀번호 변경 (new-password.html)
+   — body.page-login
+   ========================================================== */
+.page-login main {
+  display: flex;
+  justify-content: center;
+  padding: 56px 16px;
+}
+
+.page-login .auth-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 32px 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(11, 61, 145, 0.08);
+}
+
+.page-login h1 {
+  margin: 0 0 24px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--heading);
+}
+
+.page-login form > div {
+  margin-bottom: 16px;
+}
+
+.page-login label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.page-login input {
+  width: 100%;
+  padding: 11px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.page-login input[type="color"] {
+  height: 44px;
+  padding: 4px;
+  cursor: pointer;
+}
+
+.page-login input:focus {
+  outline: 2px solid var(--blue-600);
+  outline-offset: 0;
+  border-color: var(--blue-600);
+}
+
+.page-login button[type="submit"] {
+  width: 100%;
+  margin-top: 4px;
+  padding: 12px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--on-main);
+  background: var(--blue-700);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.page-login button[type="submit"]:hover {
+  background: var(--blue-600);
+}
+
+.page-login #result {
+  min-height: 1.6em;
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: var(--danger);
+}
+
+.page-login #result.success {
+  color: var(--link);
+}
+
+.page-login .forgot {
+  margin: 14px 0 0;
+  font-size: 14px;
+  text-align: center;
+}
+
+.page-login .toggle {
+  margin: 18px 0 0;
+  font-size: 14px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.page-login .toggle a {
+  font-weight: 600;
+}

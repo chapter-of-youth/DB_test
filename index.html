@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>DB 테스트</title>
+</head>
+<body class="page-home">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <div class="header-right">
+      <span class="welcome" id="welcome" hidden></span>
+      <nav class="site-nav">
+        <a href="index.html">홈</a>
+        <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
+        <a href="login.html" id="authLink">로그인</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div class="birthday-banner" id="birthdayBanner" hidden>생일 축하합니다!!!</div>
+    <h1>DB 테스트</h1>
+    <p class="lead">Supabase 연결 테스트 페이지입니다.</p>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const authLink = document.getElementById("authLink");
+
+    authLink.addEventListener("click", async (e) => {
+      if (authLink.dataset.loggedIn !== "true") return; // 기본 동작: login.html로 이동
+      e.preventDefault();
+      try {
+        await supabaseClient.auth.signOut();
+      } catch (err) {
+        // 로그아웃 요청이 실패해도 이동은 진행한다
+      }
+      location.href = "login.html";
+    });
+
+    (async () => {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        updateTheme(data && data.session);
+        if (data && data.session) {
+          authLink.textContent = "로그아웃";
+          authLink.dataset.loggedIn = "true";
+          document.getElementById("myPageLink").hidden = false;
+          const meta = data.session.user.user_metadata || {};
+          const welcome = document.getElementById("welcome");
+          welcome.textContent = (meta.name || "회원") + "님 환영합니다";
+          welcome.hidden = false;
+
+          // 생년월일(YYYY-MM-DD)의 월-일이 오늘과 같으면 생일 축하 메시지를 보여준다
+          const birth = typeof meta.birthdate === "string" ? meta.birthdate : "";
+          if (/^\d{4}-\d{2}-\d{2}$/.test(birth)) {
+            const now = new Date();
+            const today = String(now.getMonth() + 1).padStart(2, "0") + "-" +
+                          String(now.getDate()).padStart(2, "0");
+            if (birth.slice(5) === today) {
+              document.getElementById("birthdayBanner").hidden = false;
+            }
+          }
+        }
+      } catch (err) {
+        // 확인 실패 시 "로그인"으로 그대로 둔다
+      }
+    })();
+  </script>
+</body>
+</html>

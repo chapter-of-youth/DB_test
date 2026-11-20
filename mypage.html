@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <!-- 로그인 확인이 끝나기 전에는 내용을 전혀 보여주지 않는다 -->
+  <style id="hideUntilChecked">html { visibility: hidden; }</style>
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>마이페이지</title>
+</head>
+<body class="page-mypage">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="index.html">홈</a>
+      <a href="mypage.html">마이페이지</a>
+    </nav>
+  </header>
+  <main>
+    <h1>마이페이지</h1>
+    <section class="profile-card">
+      <div class="profile-item">
+        <span class="profile-label">이름</span>
+        <p class="profile-name" id="profileName"></p>
+      </div>
+      <div class="profile-item">
+        <span class="profile-label">이메일</span>
+        <p class="profile-meta" id="profileEmail"></p>
+      </div>
+      <div class="profile-item">
+        <span class="profile-label">생년월일</span>
+        <p class="profile-meta" id="profileBirth"></p>
+      </div>
+      <div class="profile-item">
+        <span class="profile-label">좋아하는 색</span>
+        <p class="profile-meta"><span class="color-swatch" id="profileColorSwatch" hidden></span><span id="profileColor"></span></p>
+      </div>
+      <div class="profile-item">
+        <span class="profile-label">한줄 소개</span>
+        <p class="profile-meta" id="profileBio"></p>
+      </div>
+      <div class="profile-item">
+        <span class="profile-label">가입일</span>
+        <p class="profile-meta" id="profileJoined"></p>
+      </div>
+    </section>
+    <section class="settings-card">
+      <h2>화면 설정</h2>
+      <div class="setting-item">
+        <span class="profile-label">화면 모드</span>
+        <div class="mode-options">
+          <label><input type="radio" name="themeMode" value="light"> 라이트 모드</label>
+          <label><input type="radio" name="themeMode" value="dark"> 다크 모드</label>
+        </div>
+      </div>
+      <div class="setting-item">
+        <span class="profile-label">컬러</span>
+        <label><input type="checkbox" id="useColor"> 좋아하는 색 적용하기</label>
+        <p class="setting-hint" id="useColorHint"></p>
+      </div>
+      <p class="setting-status" id="settingStatus" aria-live="polite"></p>
+    </section>
+    <button type="button" id="logoutBtn" class="logout-btn">로그아웃</button>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    function formatDate(iso) {
+      const d = new Date(iso);
+      if (isNaN(d)) return "-";
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return d.getFullYear() + "-" + mm + "-" + dd;
+    }
+
+    // ----- 화면 설정 (라이트/다크 모드, 좋아하는 색 적용) -----
+    let currentMeta = {};
+    const useColorEl = document.getElementById("useColor");
+    const modeEls = document.querySelectorAll('input[name="themeMode"]');
+    const statusEl = document.getElementById("settingStatus");
+
+    function setStatus(message, isError) {
+      statusEl.textContent = message;
+      statusEl.classList.toggle("error", !!isError);
+    }
+
+    function hasFavoriteColor(meta) {
+      return typeof meta.favorite_color === "string" && /^#[0-9a-fA-F]{6}$/.test(meta.favorite_color);
+    }
+
+    function syncControls() {
+      const mode = currentMeta.theme_mode === "dark" ? "dark" : "light";
+      modeEls.forEach((el) => { el.checked = el.value === mode; });
+      const hasColor = hasFavoriteColor(currentMeta);
+      useColorEl.disabled = !hasColor;
+      useColorEl.checked = hasColor && currentMeta.use_favorite_color !== false;
+      document.getElementById("useColorHint").textContent = hasColor
+        ? "해제하면 기본 남색으로 보여요 (" + currentMeta.favorite_color + ")"
+        : "저장된 좋아하는 색이 없어요";
+    }
+
+    // 바로 화면에 반영하고, 계정에 저장한다. 저장에 실패하면 이전 상태로 되돌린다.
+    async function savePref(patch) {
+      const previous = currentMeta;
+      currentMeta = { ...currentMeta, ...patch };
+      updateTheme({ user: { user_metadata: currentMeta } });
+      setStatus("저장 중...");
+      try {
+        const { error } = await supabaseClient.auth.updateUser({ data: patch });
+        if (error) throw error;
+        setStatus("저장했어요");
+      } catch (err) {
+        currentMeta = previous;
+        updateTheme({ user: { user_metadata: currentMeta } });
+        syncControls();
+        setStatus("실패했어요: " + err.message, true);
+      }
+    }
+
+    modeEls.forEach((el) => {
+      el.addEventListener("change", () => savePref({ theme_mode: el.value }));
+    });
+    useColorEl.addEventListener("change", () => {
+      savePref({ use_favorite_color: useColorEl.checked });
+    });
+
+    (async () => {
+      let user = null;
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        updateTheme(data && data.session);
+        user =data && data.session ? data.session.user : null;
+      } catch (err) {
+        user = null;
+      }
+
+      if (!user) {
+        location.replace("login.html");
+        return; // 화면은 숨겨진 채로 이동
+      }
+
+      const meta = user.user_metadata || {};
+      currentMeta = { ...meta };
+      syncControls();
+      document.getElementById("profileName").textContent = meta.name || "이름 없음";
+      document.getElementById("profileEmail").textContent = user.email || "-";
+      document.getElementById("profileBirth").textContent = meta.birthdate || "-";
+      document.getElementById("profileBio").textContent = meta.bio || "-";
+      const color = meta.favorite_color;
+      if (typeof color === "string" && /^#[0-9a-fA-F]{6}$/.test(color)) {
+        const swatch = document.getElementById("profileColorSwatch");
+        swatch.style.background = color;
+        swatch.hidden = false;
+        document.getElementById("profileColor").textContent = color;
+      } else {
+        document.getElementById("profileColor").textContent = "-";
+      }
+      document.getElementById("profileJoined").textContent = formatDate(user.created_at);
+      document.getElementById("hideUntilChecked").remove();
+    })();
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      try {
+        await supabaseClient.auth.signOut();
+      } catch (err) {
+        // 로그아웃 요청이 실패해도 이동은 진행한다
+      }
+      location.href = "login.html";
+    });
+  </script>
+</body>
+</html>
