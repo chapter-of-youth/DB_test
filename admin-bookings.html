@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <!-- 관리자 확인이 끝나기 전에는 내용을 전혀 보여주지 않는다 -->
+  <style id="hideUntilChecked">html { visibility: hidden; }</style>
+  <script src="theme.js"></script>
+  <script src="admin.js"></script>
+  <script src="menu.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>상담 관리</title>
+</head>
+<!-- 표 모양은 문의 관리 화면(page-admin-inquiries)의 스타일을 함께 쓴다 -->
+<body class="page-admin-inquiries page-admin-bookings">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="mypage.html">마이페이지</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <div class="menu-panel" id="menuPanel" hidden>
+        <a href="notice.html">공지사항</a>
+        <a href="board.html">자유게시판</a>
+        <a href="booking.html">상담 신청</a>
+        <a href="materials.html">자료실</a>
+        <a href="vote.html">투표</a>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <h1>상담 관리</h1>
+    <p class="table-status error" id="actionStatus" role="alert" hidden></p>
+    <div class="table-wrap">
+      <table class="inquiry-table">
+        <thead>
+          <tr>
+            <th scope="col">이름</th>
+            <th scope="col">주제</th>
+            <th scope="col">상담 시간</th>
+            <th scope="col">상태</th>
+          </tr>
+        </thead>
+        <tbody id="bookingRows"></tbody>
+      </table>
+    </div>
+    <p class="table-status" id="bookingStatus" aria-live="polite">불러오는 중...</p>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const rowsEl = document.getElementById("bookingRows");
+    const statusEl = document.getElementById("bookingStatus");
+    const actionStatusEl = document.getElementById("actionStatus");
+    // 상태값은 한글·영문 모두 알아보고, 바꿔 저장할 때는 그 줄에 쓰인 언어를 따른다
+    const STATUS = {
+      "대기": { key: "pending", korean: true }, pending: { key: "pending", korean: false },
+      "승인": { key: "approved", korean: true }, approved: { key: "approved", korean: false },
+      "거절": { key: "rejected", korean: true }, rejected: { key: "rejected", korean: false }
+    };
+    const STATUS_LABEL = { pending: "대기", approved: "승인", rejected: "거절" };
+    let loadRequestId = 0; // 늦게 도착한 이전 조회 결과를 버리기 위한 번호
+
+    const slotFormat = new Intl.DateTimeFormat("ko-KR", {
+      timeZone: "Asia/Seoul",
+      year: "numeric", month: "2-digit", day: "2-digit", weekday: "short",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    });
+
+    // 서버는 한 번에 돌려주는 줄 수에 제한이 있어(기본 1000), 빈 결과가 올 때까지 이어서 가져온다
+    async function fetchAllBookings() {
+      const rows = [];
+      while (true) {
+        const { data, error } = await supabaseClient
+          .from("bookings")
+          .select("id, name, topic, slot, status")
+          .order("slot", { ascending: true })
+          .order("id", { ascending: true }) // 같은 시간이어도 순서가 흔들리지 않게
+          .range(rows.length, rows.length + 999);
+        if (error) throw error;
+        if (!data || data.length === 0) return rows;
+        rows.push(...data);
+      }
+    }
+
+    function showActionError(message) {
+      actionStatusEl.textContent = message;
+      actionStatusEl.hidden = !message;
+      // 아래쪽 줄에서 눌러도 안내가 보이게 한다
+      if (message) actionStatusEl.scrollIntoView({ block: "nearest" });
+    }
+
+    function setButtonsDisabled(disabled) {
+      rowsEl.querySelectorAll("button").forEach((btn) => { btn.disabled = disabled; });
+    }
+
+    // 상태를 바꿔 저장하고 표를 다시 불러온다
+    async function changeStatus(booking, nextKey) {
+      setButtonsDisabled(true); // 저장 중 중복 클릭 방지
+      showActionError("");
+      const next = STATUS[booking.status].korean ? STATUS_LABEL[nextKey] : nextKey;
+      try {
+        const { data, error } = await supabaseClient
+          .from("bookings")
+          .update({ status: next })
+          .eq("id", booking.id)
+          .select();
+        if (error) throw error;
+        // 정책에 막히면 오류 없이 0줄이 수정되므로, 실제로 바뀐 신청이 있는지 확인한다
+        if (!data || data.length === 0) showActionError("권한이 없습니다");
+      } catch (err) {
+        const message = String((err && err.message) || err);
+        showActionError(message.includes("bookings_one_approved_per_slot")
+          ? "같은 시간에 이미 승인된 신청이 있습니다"
+          : "상태 변경에 실패했어요: " + message);
+      }
+      await loadBookings(); // 실패했어도 최신 상태를 보여준다
+      setButtonsDisabled(false);
+    }
+
+    function makeButton(text, booking, nextKey) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "status-btn";
+      btn.textContent = text;
+      btn.addEventListener("click", () => changeStatus(booking, nextKey));
+      return btn;
+    }
+
+    function makeRow(booking) {
+      const known = STATUS[booking.status];
+      const key = known ? known.key : "";
+      const tr = document.createElement("tr");
+      const time = isNaN(new Date(booking.slot)) ? "-" : slotFormat.format(new Date(booking.slot));
+      // textContent로 넣어, 입력한 내용에 든 HTML이 실행되지 않게 한다
+      [booking.name, booking.topic, time].forEach((value) => {
+        const td = document.createElement("td");
+        td.textContent = value || "-";
+        tr.appendChild(td);
+      });
+      tr.children[1].className = "inquiry-message";
+
+      const statusTd = document.createElement("td");
+      const badge = document.createElement("span");
+      badge.className = "booking-badge " + key;
+      badge.textContent = STATUS_LABEL[key] || booking.status || "-";
+      statusTd.appendChild(badge);
+
+      const actions = document.createElement("div");
+      actions.className = "booking-actions";
+      if (key === "pending") {
+        actions.append(makeButton("승인", booking, "approved"), makeButton("거절", booking, "rejected"));
+      } else if (key === "approved") {
+        actions.append(makeButton("승인 취소", booking, "rejected"));
+      }
+      if (actions.children.length) statusTd.appendChild(actions);
+      tr.appendChild(statusTd);
+      return tr;
+    }
+
+    async function loadBookings() {
+      const myRequest = ++loadRequestId;
+      try {
+        const rows = await fetchAllBookings();
+        if (myRequest !== loadRequestId) return;
+        const fragment = document.createDocumentFragment();
+        rows.forEach((booking) => fragment.appendChild(makeRow(booking)));
+        rowsEl.replaceChildren(fragment);
+        statusEl.textContent = "상담 신청이 없습니다";
+        statusEl.classList.remove("error");
+        statusEl.hidden = rows.length > 0;
+      } catch (err) {
+        if (myRequest !== loadRequestId) return;
+        statusEl.textContent = "상담 신청을 불러오지 못했어요: " + err.message;
+        statusEl.classList.add("error");
+        statusEl.hidden = false;
+      }
+    }
+
+    // 로그인한 관리자(admin.js)가 아니면 화면을 보여주지 않고 홈으로 보낸다
+    (async () => {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        const session = data && data.session;
+        updateTheme(session);
+        if (!session || !(await isAdmin(supabaseClient, session.user.id))) throw new Error("접근 불가");
+      } catch (err) {
+        location.replace("index.html"); // 화면은 숨겨진 채로 이동
+        return;
+      }
+      document.getElementById("hideUntilChecked").remove();
+      loadBookings();
+    })();
+  </script>
+</body>
+</html>

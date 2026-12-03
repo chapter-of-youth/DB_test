@@ -11,6 +11,7 @@
   <script src="theme.js"></script>
   <script src="grade.js"></script>
   <script src="admin.js"></script>
+  <script src="menu.js"></script>
   <link rel="stylesheet" href="style.css">
   <title>공지사항</title>
 </head>
@@ -18,10 +19,15 @@
   <header class="site-header">
     <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
     <nav class="site-nav">
-      <a href="index.html">홈</a>
-      <a href="notice.html">공지사항</a>
       <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
       <a href="login.html" id="authLink">로그인</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <div class="menu-panel" id="menuPanel" hidden>
+        <a href="notice.html">공지사항</a>
+        <a href="booking.html">상담 신청</a>
+        <a href="materials.html">자료실</a>
+        <a href="vote.html">투표</a>
+      </div>
     </nav>
   </header>
   <main>

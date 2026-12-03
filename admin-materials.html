@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <!-- 관리자 확인이 끝나기 전에는 내용을 전혀 보여주지 않는다 -->
+  <style id="hideUntilChecked">html { visibility: hidden; }</style>
+  <script src="theme.js"></script>
+  <script src="admin.js"></script>
+  <script src="menu.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>자료 관리</title>
+</head>
+<!-- 표 모양은 문의 관리 화면(page-admin-inquiries)의 스타일을 함께 쓴다 -->
+<body class="page-admin-inquiries page-admin-materials">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="mypage.html">마이페이지</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <div class="menu-panel" id="menuPanel" hidden>
+        <a href="notice.html">공지사항</a>
+        <a href="board.html">자유게시판</a>
+        <a href="booking.html">상담 신청</a>
+        <a href="materials.html">자료실</a>
+        <a href="vote.html">투표</a>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <h1>자료 관리</h1>
+
+    <h2>자료 등록</h2>
+    <!-- novalidate: 브라우저 기본 말풍선 대신 아래 오류 문구를 보여준다 -->
+    <form class="material-form" id="materialForm" novalidate>
+      <label for="title">제목</label>
+      <input type="text" id="title" maxlength="200">
+      <label for="description">설명</label>
+      <textarea id="description" rows="4"></textarea>
+      <label for="url">다운로드 주소</label>
+      <input type="url" id="url" placeholder="https://">
+      <button type="submit" id="submitBtn">등록</button>
+      <p class="form-result" id="result" aria-live="polite"></p>
+    </form>
+
+    <h2>자료 요청</h2>
+    <p class="table-status error" id="actionStatus" role="alert" hidden></p>
+    <div class="table-wrap">
+      <table class="inquiry-table">
+        <thead>
+          <tr>
+            <th scope="col">자료 제목</th>
+            <th scope="col">요청 이유</th>
+            <th scope="col">상태</th>
+          </tr>
+        </thead>
+        <tbody id="requestRows"></tbody>
+      </table>
+    </div>
+    <p class="table-status" id="requestStatus" aria-live="polite">불러오는 중...</p>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const form = document.getElementById("materialForm");
+    const titleInput = document.getElementById("title");
+    const descriptionInput = document.getElementById("description");
+    const urlInput = document.getElementById("url");
+    const submitBtn = document.getElementById("submitBtn");
+    const resultEl = document.getElementById("result");
+    const rowsEl = document.getElementById("requestRows");
+    const statusEl = document.getElementById("requestStatus");
+    const actionStatusEl = document.getElementById("actionStatus");
+    // 상태값은 한글·영문 모두 알아보고, 바꿔 저장할 때는 그 줄에 쓰인 언어를 따른다
+    const STATUS = {
+      "대기": { key: "pending", korean: true }, pending: { key: "pending", korean: false },
+      "승인": { key: "approved", korean: true }, approved: { key: "approved", korean: false },
+      "거절": { key: "rejected", korean: true }, rejected: { key: "rejected", korean: false }
+    };
+    const STATUS_LABEL = { pending: "대기", approved: "승인", rejected: "거절" };
+    let loadRequestId = 0; // 늦게 도착한 이전 조회 결과를 버리기 위한 번호
+
+    // ----- 자료 등록 -----
+    function showResult(message, ok) {
+      resultEl.textContent = message;
+      resultEl.classList.toggle("success", !!ok);
+    }
+
+    function isHttpsUrl(value) {
+      if (!/^https:\/\/\S+$/.test(value)) return false;
+      try {
+        return !!new URL(value).hostname;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function setSaving(saving) {
+      submitBtn.disabled = saving;
+      [titleInput, descriptionInput, urlInput].forEach((el) => { el.readOnly = saving; });
+    }
+
+    // 주소 저장에 실패했을 때 방금 만든 자료를 지운다. 실제로 지워졌으면 true
+    async function removeMaterial(id) {
+      try {
+        const { data, error } = await supabaseClient.from("materials").delete().eq("id", id).select("id");
+        if (error) throw error;
+        return data.length > 0;
+      } catch (err) {
+        console.warn("자료 되돌리기 실패:", err.message);
+        return false;
+      }
+    }
+
+    async function saveMaterial(title, description, url) {
+      const { data: material, error } = await supabaseClient
+        .from("materials")
+        .insert({ title: title, description: description })
+        .select("id")
+        .single();
+      if (error) throw error;
+      try {
+        const { error: fileError } = await supabaseClient
+          .from("material_files")
+          .insert({ material_id: material.id, url: url });
+        if (fileError) throw fileError;
+      } catch (err) {
+        const removed = await removeMaterial(material.id);
+        throw new Error("다운로드 주소 저장에 실패했어요: " + err.message + (removed
+          ? " (등록하던 자료는 지웠어요)"
+          : " (등록하던 자료(번호 " + material.id + ")를 지우지 못했어요. Supabase에서 직접 지워주세요)"));
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (submitBtn.disabled) return; // 저장 중 중복 제출 방지
+
+      const title = titleInput.value.trim();
+      const description = descriptionInput.value.trim();
+      const url = urlInput.value.trim();
+      if (!title || !description || !url) {
+        showResult("제목, 설명, 다운로드 주소를 모두 입력해주세요", false);
+        (!title ? titleInput : !description ? descriptionInput : urlInput).focus();
+        return;
+      }
+      if (!isHttpsUrl(url)) {
+        showResult("다운로드 주소는 https:// 로 시작해야 합니다", false);
+        urlInput.focus();
+        return;
+      }
+
+      setSaving(true);
+      showResult("등록 중...", true);
+      try {
+        await saveMaterial(title, description, url);
+        form.reset();
+        showResult("등록했어요", true);
+      } catch (err) {
+        showResult("등록에 실패했어요. " + err.message, false);
+      }
+      setSaving(false);
+    });
+
+    // ----- 자료 요청 -----
+    // 서버는 한 번에 돌려주는 줄 수에 제한이 있어(기본 1000), 빈 결과가 올 때까지 이어서 가져온다
+    async function fetchAll(table, columns, orderColumn) {
+      const rows = [];
+      while (true) {
+        let query = supabaseClient.from(table).select(columns).order(orderColumn, { ascending: false });
+        if (orderColumn !== "id") query = query.order("id", { ascending: false });
+        const { data, error } = await query.range(rows.length, rows.length + 999);
+        if (error) throw error;
+        if (!data || data.length === 0) return rows;
+        rows.push(...data);
+      }
+    }
+
+    function showActionError(message) {
+      actionStatusEl.textContent = message;
+      actionStatusEl.hidden = !message;
+      // 아래쪽 줄에서 눌러도 안내가 보이게 한다
+      if (message) actionStatusEl.scrollIntoView({ block: "nearest" });
+    }
+
+    function setButtonsDisabled(disabled) {
+      rowsEl.querySelectorAll("button").forEach((btn) => { btn.disabled = disabled; });
+    }
+
+    // 상태를 바꿔 저장하고 표를 다시 불러온다
+    async function changeStatus(request, nextKey) {
+      setButtonsDisabled(true); // 저장 중 중복 클릭 방지
+      showActionError("");
+      const next = STATUS[request.status].korean ? STATUS_LABEL[nextKey] : nextKey;
+      try {
+        const { data, error } = await supabaseClient
+          .from("material_requests")
+          .update({ status: next })
+          .eq("id", request.id)
+          .select();
+        if (error) throw error;
+        // 정책에 막히면 오류 없이 0줄이 수정되므로, 실제로 바뀐 요청이 있는지 확인한다
+        if (!data || data.length === 0) showActionError("권한이 없습니다");
+      } catch (err) {
+        showActionError("상태 변경에 실패했어요: " + err.message);
+      }
+      await loadRequests(); // 실패했어도 최신 상태를 보여준다
+      setButtonsDisabled(false);
+    }
+
+    function makeButton(text, request, nextKey) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "status-btn";
+      btn.textContent = text;
+      btn.addEventListener("click", () => changeStatus(request, nextKey));
+      return btn;
+    }
+
+    function makeRow(request, titles) {
+      const known = STATUS[request.status];
+      const key = known ? known.key : "";
+      const tr = document.createElement("tr");
+      // textContent로 넣어, 입력한 내용에 든 HTML이 실행되지 않게 한다
+      [titles.get(request.material_id), request.reason].forEach((value) => {
+        const td = document.createElement("td");
+        td.textContent = value || "-";
+        tr.appendChild(td);
+      });
+      tr.children[1].className = "inquiry-message";
+
+      const statusTd = document.createElement("td");
+      const badge = document.createElement("span");
+      badge.className = "booking-badge " + key;
+      badge.textContent = STATUS_LABEL[key] || request.status || "-";
+      statusTd.appendChild(badge);
+
+      const actions = document.createElement("div");
+      actions.className = "booking-actions";
+      if (key === "pending") {
+        actions.append(makeButton("승인", request, "approved"), makeButton("거절", request, "rejected"));
+      } else if (key === "approved") {
+        actions.append(makeButton("승인 취소", request, "rejected"));
+      }
+      if (actions.children.length) statusTd.appendChild(actions);
+      tr.appendChild(statusTd);
+      return tr;
+    }
+
+    async function loadRequests() {
+      const myRequest = ++loadRequestId;
+      try {
+        const [requests, materials] = await Promise.all([
+          fetchAll("material_requests", "id, material_id, reason, status", "created_at"),
+          fetchAll("materials", "id, title", "id")
+        ]);
+        if (myRequest !== loadRequestId) return;
+        const titles = new Map(materials.map((m) => [m.id, m.title]));
+        // 대기를 위로 올린다. 같은 묶음 안에서는 서버에서 받은 최신순이 그대로 유지된다
+        const rank = (row) => Number(!(STATUS[row.status] && STATUS[row.status].key === "pending"));
+        requests.sort((a, b) => rank(a) - rank(b));
+        const fragment = document.createDocumentFragment();
+        requests.forEach((request) => fragment.appendChild(makeRow(request, titles)));
+        rowsEl.replaceChildren(fragment);
+        statusEl.textContent = "자료 요청이 없습니다";
+        statusEl.classList.remove("error");
+        statusEl.hidden = requests.length > 0;
+      } catch (err) {
+        if (myRequest !== loadRequestId) return;
+        statusEl.textContent = "자료 요청을 불러오지 못했어요: " + err.message;
+        statusEl.classList.add("error");
+        statusEl.hidden = false;
+      }
+    }
+
+    // 로그인한 관리자(admin.js)가 아니면 화면을 보여주지 않고 홈으로 보낸다
+    (async () => {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        const session = data && data.session;
+        updateTheme(session);
+        if (!session || !(await isAdmin(supabaseClient, session.user.id))) throw new Error("접근 불가");
+      } catch (err) {
+        location.replace("index.html"); // 화면은 숨겨진 채로 이동
+        return;
+      }
+      document.getElementById("hideUntilChecked").remove();
+      loadRequests();
+    })();
+  </script>
+</body>
+</html>

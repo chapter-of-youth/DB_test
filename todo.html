@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <!-- 로그인 확인이 끝나기 전에는 내용을 전혀 보여주지 않는다 -->
+  <style id="hideUntilChecked">html { visibility: hidden; }</style>
+  <script src="theme.js"></script>
+  <script src="admin.js"></script>
+  <script src="menu.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>할 일</title>
+</head>
+<body class="page-todo">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="mypage.html">마이페이지</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <div class="menu-panel" id="menuPanel" hidden>
+        <a href="notice.html">공지사항</a>
+        <a href="board.html">자유게시판</a>
+        <a href="booking.html">상담 신청</a>
+        <a href="materials.html">자료실</a>
+        <a href="vote.html">투표</a>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <h1>할 일</h1>
+    <section class="todo-card">
+      <form class="todo-form" id="todoForm" novalidate>
+        <input type="text" id="todoInput" aria-label="할 일" placeholder="할 일을 입력하세요" maxlength="200" autocomplete="off">
+        <input type="date" id="dueInput" aria-label="마감일" title="마감일 (선택)" max="9999-12-31">
+        <button type="submit" id="addBtn">추가</button>
+      </form>
+      <label class="hide-done"><input type="checkbox" id="hideDone"> 완료된 항목 숨기기</label>
+      <p class="todo-error" id="todoError" role="alert"></p>
+      <ul class="todo-list" id="todoList"></ul>
+      <p class="todo-status" id="todoStatus" aria-live="polite">불러오는 중...</p>
+    </section>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const form = document.getElementById("todoForm");
+    const input = document.getElementById("todoInput");
+    const dueInput = document.getElementById("dueInput");
+    const addBtn = document.getElementById("addBtn");
+    const hideDoneEl = document.getElementById("hideDone");
+    const errorEl = document.getElementById("todoError");
+    const listEl = document.getElementById("todoList");
+    const statusEl = document.getElementById("todoStatus");
+    let loaded = false;
+
+    function showError(message) {
+      errorEl.textContent = message;
+    }
+
+    // 오늘 날짜 "YYYY-MM-DD" (한국 시간)
+    function todayInKorea() {
+      return new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    }
+
+    // 마감일이 오늘보다 지난 항목에 표시한다 (완료한 항목은 CSS에서 빨간색을 빼준다)
+    function markOverdue(li) {
+      const due = li.dataset.due;
+      li.classList.toggle("overdue", !!due && due < todayInKorea());
+    }
+
+    // 마감일이 가까운 순서에 맞는 자리에 새 항목을 넣는다. 마감일이 없으면 마감일 있는 항목들 아래.
+    // 같은 마감일끼리는 새 항목이 위
+    function insertItem(li) {
+      const rank = (el) => el.dataset.due || "~"; // "~"는 숫자보다 뒤라서 맨 아래가 된다
+      const next = [...listEl.children].find((el) => rank(el) >= rank(li));
+      listEl.insertBefore(li, next || null);
+    }
+
+    // "완료된 항목 숨기기"를 반영하고, 보이는 항목이 없으면 안내한다
+    function applyFilter() {
+      const items = [...listEl.children];
+      items.forEach((li) => {
+        li.hidden = hideDoneEl.checked && li.classList.contains("done");
+      });
+      if (!loaded) return;
+      if (items.length === 0) statusEl.textContent = "등록된 할 일이 없습니다";
+      else if (items.every((li) => li.hidden)) statusEl.textContent = "완료된 항목이 숨겨져 있어요";
+      else statusEl.textContent = "";
+    }
+
+    function makeItem(todo) {
+      const li = document.createElement("li");
+      const label = document.createElement("label");
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.checked = !!todo.done;
+      const title = document.createElement("span");
+      title.className = "todo-title";
+      title.textContent = todo.title; // textContent로 넣어, 입력한 HTML이 실행되지 않게 한다
+      const text = document.createElement("span");
+      text.className = "todo-text";
+      text.appendChild(title);
+      if (todo.due_date) {
+        const due = document.createElement("span");
+        due.className = "todo-due";
+        due.textContent = "마감일 " + todo.due_date;
+        text.appendChild(due);
+      }
+      label.append(check, text);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "todo-delete";
+      remove.textContent = "삭제";
+      li.append(label, remove);
+      li.classList.toggle("done", check.checked);
+      li.dataset.due = todo.due_date || "";
+      markOverdue(li);
+
+      function setBusy(busy) {
+        check.disabled = busy;
+        remove.disabled = busy;
+      }
+
+      check.addEventListener("change", async () => {
+        const done = check.checked;
+        setBusy(true); // 저장 중 다시 누르지 못하게 한다
+        showError("");
+        li.classList.toggle("done", done);
+        try {
+          const { data, error } = await supabaseClient
+            .from("todos")
+            .update({ done: done })
+            .eq("id", todo.id)
+            .select("id");
+          if (error) throw error;
+          // 정책에 막히면 오류 없이 0건이 수정된다
+          if (!data || data.length === 0) throw new Error("권한이 없거나 이미 삭제된 항목입니다");
+        } catch (err) {
+          check.checked = !done; // 저장하지 못했으면 되돌린다
+          li.classList.toggle("done", !done);
+          showError("변경에 실패했어요: " + err.message);
+        }
+        setBusy(false);
+        applyFilter(); // 저장이 끝난 뒤에 숨긴다
+      });
+
+      remove.addEventListener("click", async () => {
+        setBusy(true);
+        showError("");
+        try {
+          const { data, error } = await supabaseClient
+            .from("todos")
+            .delete()
+            .eq("id", todo.id)
+            .select("id");
+          if (error) throw error;
+          if (!data || data.length === 0) throw new Error("권한이 없거나 이미 삭제된 항목입니다");
+          li.remove();
+          applyFilter();
+        } catch (err) {
+          showError("삭제에 실패했어요: " + err.message);
+          setBusy(false);
+        }
+      });
+
+      return li;
+    }
+
+    // 목록: user_id로 거르지 않는다 (데이터베이스 규칙(RLS)이 내 것만 보내준다).
+    // 마감일이 가까운 순, 마감일이 없는 항목은 맨 아래. 같은 마감일끼리는 최신 항목이 위
+    // 서버는 한 번에 돌려주는 줄 수에 제한이 있어(기본 1000), 빈 결과가 올 때까지 이어서 가져온다
+    async function loadTodos() {
+      try {
+        const rows = [];
+        while (true) {
+          const { data, error } = await supabaseClient
+            .from("todos")
+            .select("id, title, done, due_date")
+            .order("due_date", { ascending: true, nullsFirst: false })
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: false })
+            .range(rows.length, rows.length + 999);
+          if (error) throw error;
+          if (!data || data.length === 0) break;
+          rows.push(...data);
+        }
+        listEl.replaceChildren(...rows.map(makeItem));
+        loaded = true;
+        addBtn.disabled = false; // 목록을 다 불러온 뒤에 추가할 수 있다
+        applyFilter();
+      } catch (err) {
+        statusEl.textContent = "";
+        showError("할 일을 불러오지 못했어요. 새로고침해주세요: " + err.message);
+      }
+    }
+
+    // "추가" 버튼과 엔터 모두 submit으로 들어온다
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (addBtn.disabled) return; // 저장 중 중복 추가 방지
+      const title = input.value.trim();
+      if (!title) {
+        input.focus();
+        return; // 빈칸이면 저장하지 않는다
+      }
+      // 날짜를 일부만 입력하면 값이 비어 보이므로, 마감일 없이 저장되지 않게 알려준다
+      if (dueInput.validity.badInput || !dueInput.validity.valid) {
+        showError("마감일을 끝까지 입력하거나 비워주세요");
+        dueInput.focus();
+        return;
+      }
+      const row = { title: title };
+      if (dueInput.value) row.due_date = dueInput.value; // 안 고르면 보내지 않아 비워 둔다
+      addBtn.disabled = true;
+      input.readOnly = true;
+      dueInput.disabled = true;
+      showError("");
+      try {
+        // user_id와 done은 보내지 않는다 (데이터베이스가 채운다)
+        const { data, error } = await supabaseClient
+          .from("todos")
+          .insert(row)
+          .select("id, title, done, due_date")
+          .single();
+        if (error) throw error;
+        insertItem(makeItem(data));
+        input.value = "";
+        dueInput.value = "";
+        applyFilter();
+      } catch (err) {
+        showError("추가에 실패했어요: " + err.message);
+      }
+      addBtn.disabled = false;
+      input.readOnly = false;
+      dueInput.disabled = false;
+      input.focus();
+    });
+
+    hideDoneEl.addEventListener("change", applyFilter);
+
+    // 화면을 켜 둔 사이에 날짜가 바뀌어도 지난 마감일을 표시한다
+    setInterval(() => { [...listEl.children].forEach(markOverdue); }, 60 * 1000);
+
+    (async () => {
+      let session = null;
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        session = data && data.session;
+        updateTheme(session);
+      } catch (err) {
+        session = null;
+      }
+      if (!session) {
+        location.replace("login.html");
+        return; // 화면은 숨겨진 채로 이동
+      }
+      document.getElementById("hideUntilChecked").remove();
+      addBtn.disabled = true;
+      loadTodos();
+      input.focus();
+    })();
+  </script>
+</body>
+</html>

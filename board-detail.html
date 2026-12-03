@@ -12,6 +12,7 @@
   <script src="grade.js"></script>
   <script src="author.js"></script>
   <script src="admin.js"></script>
+  <script src="menu.js"></script>
   <link rel="stylesheet" href="style.css">
   <title>자유게시판</title>
 </head>
@@ -19,11 +20,16 @@
   <header class="site-header">
     <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
     <nav class="site-nav">
-      <a href="index.html">홈</a>
-      <a href="notice.html">공지사항</a>
-      <a href="board.html">자유게시판</a>
       <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
       <a href="login.html" id="authLink">로그인</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <div class="menu-panel" id="menuPanel" hidden>
+        <a href="notice.html">공지사항</a>
+        <a href="board.html">자유게시판</a>
+        <a href="booking.html">상담 신청</a>
+        <a href="materials.html">자료실</a>
+        <a href="vote.html">투표</a>
+      </div>
     </nav>
   </header>
   <main>
@@ -34,6 +40,11 @@
       <p class="detail-meta"><span id="detailAuthor"></span> · <span id="detailDate"></span></p>
       <div class="detail-content" id="detailContent"></div>
     </article>
+    <div class="like-box" id="likeBox" hidden>
+      <button type="button" class="like-btn" id="likeBtn" aria-label="좋아요" aria-pressed="false" disabled>♡</button>
+      <span class="like-count" id="likeCount">-</span>
+      <p class="like-message" id="likeMessage" aria-live="polite"></p>
+    </div>
     <section class="comments" id="comments" aria-labelledby="commentsTitle" hidden>
       <h2 id="commentsTitle">댓글</h2>
       <ul class="comment-list" id="commentList"></ul>
@@ -150,6 +161,107 @@
       actions.className = "owner-actions";
       actions.append(editBtn, deleteBtn);
       document.getElementById("detail").appendChild(actions);
+    }
+
+    // ───── 좋아요 ─────
+    const likeBtn = document.getElementById("likeBtn");
+    const likeCountEl = document.getElementById("likeCount");
+    const likeMessageEl = document.getElementById("likeMessage");
+    let liked = false;
+    let likeCount = null; // 아직 모르거나 세지 못했으면 null
+
+    function renderLike() {
+      likeBtn.textContent = liked ? "♥" : "♡";
+      likeBtn.setAttribute("aria-pressed", String(liked));
+      likeCountEl.textContent = likeCount === null ? "-" : String(likeCount);
+    }
+
+    // 서버에서 이 글의 좋아요 개수와 내가 눌렀는지를 다시 확인한다
+    async function fetchLikes(boardId, user) {
+      const countQuery = supabaseClient
+        .from("likes")
+        .select("id", { count: "exact", head: true }) // 줄은 받지 않고 개수만 센다
+        .eq("board_id", boardId);
+      const mineQuery = user
+        ? supabaseClient.from("likes").select("id").eq("board_id", boardId).eq("user_id", user.id).limit(1)
+        : Promise.resolve({ data: [], error: null });
+      const [total, mine] = await Promise.all([countQuery, mineQuery]);
+      if (total.error) throw total.error;
+      if (mine.error) throw mine.error;
+      likeCount = total.count;
+      liked = mine.data.length > 0;
+      renderLike();
+    }
+
+    // 누르자마자 화면을 바꾸고 저장한다. 저장에 실패하면 이전 상태로 되돌린다
+    async function toggleLike(boardId, user) {
+      const wasLiked = liked;
+      const previousCount = likeCount;
+      likeBtn.disabled = true; // 저장이 끝날 때까지 잠가 한 번만 처리한다
+      likeMessageEl.textContent = "";
+      liked = !wasLiked;
+      if (likeCount !== null) likeCount = Math.max(0, likeCount + (liked ? 1 : -1));
+      renderLike();
+      try {
+        if (wasLiked) {
+          const { data, error } = await supabaseClient
+            .from("likes")
+            .delete()
+            .eq("board_id", boardId)
+            .eq("user_id", user.id)
+            .select("id");
+          if (error) throw error;
+          // 오류 없이 0건이면: 이미 다른 곳에서 취소했거나 권한이 없는 것이라 실제 상태를 확인한다
+          if (data.length === 0) {
+            await fetchLikes(boardId, user);
+            if (liked) likeMessageEl.textContent = "권한이 없습니다";
+          }
+        } else {
+          // user_id는 보내지 않는다 (데이터베이스가 자동으로 채운다)
+          const { error } = await supabaseClient.from("likes").insert({ board_id: boardId });
+          if (error) throw error;
+        }
+      } catch (err) {
+        if (!wasLiked && String(err.message).includes("likes_one_per_user")) {
+          // 이미 누른 글이다: 오류 없이 채워진 하트로 맞추고 개수를 다시 센다
+          likeCount = previousCount;
+          renderLike();
+          try {
+            await fetchLikes(boardId, user);
+          } catch (countErr) {
+            console.warn("좋아요 확인 실패:", countErr.message);
+          }
+          liked = true;
+          renderLike();
+        } else {
+          liked = wasLiked;
+          likeCount = previousCount;
+          renderLike();
+          likeMessageEl.textContent = "좋아요 처리에 실패했어요: " + err.message;
+        }
+      }
+      likeBtn.disabled = false;
+    }
+
+    async function initLikes(post, viewerPromise) {
+      document.getElementById("likeBox").hidden = false;
+      const { user } = await viewerPromise;
+      likeBtn.addEventListener("click", () => {
+        if (likeBtn.disabled) return;
+        if (!user) {
+          likeMessageEl.textContent = "로그인이 필요합니다"; // 아무것도 저장하지 않는다
+          return;
+        }
+        toggleLike(post.id, user);
+      });
+      try {
+        await fetchLikes(post.id, user);
+      } catch (err) {
+        // 로그인한 사람은 눌렀는지 모르는 상태에서 저장하지 않도록 버튼을 잠가 둔다
+        likeMessageEl.textContent = "좋아요를 불러오지 못했어요: " + err.message;
+        if (user) return;
+      }
+      likeBtn.disabled = false;
     }
 
     // ───── 댓글 ─────
@@ -346,6 +458,7 @@
         document.getElementById("detail").hidden = false;
         const viewerPromise = getViewer();
         showOwnerButtons(data, viewerPromise);
+        initLikes(data, viewerPromise);
         initComments(data, viewerPromise);
       } catch (err) {
         console.error(err); // 원인은 개발자 도구 콘솔에서 확인한다

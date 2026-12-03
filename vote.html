@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <script src="theme.js"></script>
+  <script src="admin.js"></script>
+  <script src="menu.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>투표</title>
+</head>
+<body class="page-vote">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
+      <a href="login.html" id="authLink">로그인</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <div class="menu-panel" id="menuPanel" hidden>
+        <a href="notice.html">공지사항</a>
+        <a href="board.html">자유게시판</a>
+        <a href="booking.html">상담 신청</a>
+        <a href="materials.html">자료실</a>
+        <a href="vote.html">투표</a>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <h1>점심 메뉴 뭐 먹을까</h1>
+    <section class="vote-card" aria-label="투표하기">
+      <div class="vote-options" id="voteOptions" hidden></div>
+      <p class="vote-message" id="voteMessage" aria-live="polite">불러오는 중...</p>
+      <p class="vote-error" id="voteError" role="alert"></p>
+    </section>
+    <section class="vote-card">
+      <h2>투표 결과</h2>
+      <ul class="result-list" id="resultList"></ul>
+      <p class="result-status" id="resultStatus" aria-live="polite">불러오는 중...</p>
+    </section>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const OPTIONS = ["한식", "중식", "양식", "분식"];
+    const authLink = document.getElementById("authLink");
+    const optionsEl = document.getElementById("voteOptions");
+    const messageEl = document.getElementById("voteMessage");
+    const errorEl = document.getElementById("voteError");
+    const resultListEl = document.getElementById("resultList");
+    const resultStatusEl = document.getElementById("resultStatus");
+    let saving = false;
+    let resultRequestId = 0; // 늦게 도착한 이전 조회 결과를 버리기 위한 번호
+
+    authLink.addEventListener("click", async (e) => {
+      if (authLink.dataset.loggedIn !== "true") return; // 기본 동작: login.html로 이동
+      e.preventDefault();
+      try {
+        await supabaseClient.auth.signOut();
+      } catch (err) {
+        // 로그아웃 요청이 실패해도 이동은 진행한다
+      }
+      location.href = "login.html";
+    });
+
+    // ----- 투표하기 -----
+    function showMessage(message) {
+      messageEl.textContent = message;
+    }
+
+    function showVoted(option) {
+      optionsEl.hidden = true;
+      showMessage("이미 투표하셨습니다 (내 선택: " + option + ")");
+    }
+
+    // votes에서 내 표를 가져온다. user_id로 거르지 않는다: 데이터베이스 규칙(RLS)이 내 것만 보내준다
+    async function fetchMyVote() {
+      const { data, error } = await supabaseClient.from("votes").select("option").limit(1);
+      if (error) throw error;
+      return data.length ? data[0].option : null;
+    }
+
+    function setSaving(value) {
+      saving = value;
+      optionsEl.querySelectorAll("button").forEach((button) => { button.disabled = value; });
+    }
+
+    async function vote(option) {
+      if (saving) return; // 저장 중 중복 투표 방지
+      setSaving(true);
+      errorEl.textContent = "";
+      showMessage("저장 중...");
+      try {
+        // option만 보낸다 (user_id는 데이터베이스가 자동으로 채운다)
+        const { error } = await supabaseClient.from("votes").insert({ option: option });
+        if (error) throw error;
+        showVoted(option);
+      } catch (err) {
+        if (String(err.message).includes("votes_user_id_key")) {
+          // 다른 탭 등에서 이미 투표한 경우: 실제로 고른 항목을 확인해 보여준다
+          optionsEl.hidden = true;
+          showMessage("이미 투표하셨습니다");
+          try {
+            const mine = await fetchMyVote();
+            if (mine) showVoted(mine);
+          } catch (readErr) {
+            console.warn("내 표 확인 실패:", readErr.message);
+          }
+        } else {
+          showMessage("");
+          errorEl.textContent = "투표에 실패했어요: " + err.message;
+          setSaving(false);
+          return;
+        }
+      }
+      loadResults();
+    }
+
+    function showButtons() {
+      optionsEl.replaceChildren(...OPTIONS.map((option) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "vote-btn";
+        button.textContent = option;
+        button.addEventListener("click", () => vote(option));
+        return button;
+      }));
+      optionsEl.hidden = false;
+      showMessage("");
+    }
+
+    async function initVote() {
+      let session = null;
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        session = data && data.session;
+        updateTheme(session);
+      } catch (err) {
+        session = null; // 확인 실패 시 비로그인 상태로 둔다
+      }
+      if (!session) {
+        const link = document.createElement("a");
+        link.href = "login.html";
+        link.textContent = "로그인 후 투표할 수 있습니다";
+        messageEl.replaceChildren(link);
+        return;
+      }
+      authLink.textContent = "로그아웃";
+      authLink.dataset.loggedIn = "true";
+      document.getElementById("myPageLink").hidden = false;
+      try {
+        const mine = await fetchMyVote();
+        if (mine) showVoted(mine);
+        else showButtons();
+      } catch (err) {
+        showMessage("");
+        errorEl.textContent = "내 투표를 확인하지 못했어요. 새로고침해주세요: " + err.message;
+      }
+    }
+
+    // ----- 결과 (비로그인도 본다) -----
+    function makeResult(option, count, total) {
+      const percent = total ? Math.round((count / total) * 100) : 0;
+      const item = document.createElement("li");
+      const head = document.createElement("div");
+      head.className = "result-head";
+      const name = document.createElement("span");
+      name.className = "result-name";
+      name.textContent = option;
+      const value = document.createElement("span");
+      value.className = "result-value";
+      value.textContent = count + "표 (" + percent + "%)";
+      head.append(name, value);
+      const bar = document.createElement("div");
+      bar.className = "result-bar";
+      bar.setAttribute("aria-hidden", "true"); // 같은 내용이 위에 글자로 있다
+      const fill = document.createElement("div");
+      fill.className = "result-fill";
+      fill.style.width = percent + "%";
+      bar.appendChild(fill);
+      item.append(head, bar);
+      return item;
+    }
+
+    async function loadResults() {
+      const myRequest = ++resultRequestId;
+      try {
+        const { data, error } = await supabaseClient.from("vote_results").select("option, total");
+        if (error) throw error;
+        if (myRequest !== resultRequestId) return;
+        // 결과에 없는 선택지는 0표로 둔다
+        const counts = new Map(OPTIONS.map((option) => [option, 0]));
+        data.forEach((row) => {
+          if (counts.has(row.option)) counts.set(row.option, Number(row.total) || 0);
+        });
+        const total = [...counts.values()].reduce((sum, n) => sum + n, 0);
+        resultListEl.replaceChildren(...OPTIONS.map((option) => makeResult(option, counts.get(option), total)));
+        resultStatusEl.textContent = "총 " + total + "표";
+        resultStatusEl.classList.remove("error");
+      } catch (err) {
+        if (myRequest !== resultRequestId) return;
+        resultStatusEl.textContent = "결과를 불러오지 못했어요: " + err.message;
+        resultStatusEl.classList.add("error");
+      }
+    }
+
+    initVote();
+    loadResults();
+  </script>
+</body>
+</html>

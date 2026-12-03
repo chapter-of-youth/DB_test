@@ -1,0 +1,62 @@
+// 상단 햄버거 메뉴 열고 닫기 (여러 화면에서 함께 쓰는 공통 스크립트)
+//
+// 버튼(.menu-btn)을 누르면 목록(.menu-panel)이 열리고,
+// 다시 누르거나, 바깥을 누르거나, Esc를 누르면 닫힌다.
+//
+// 로그인한 사람에게만 목록에 "할 일", "가계부" 링크를 추가한다. 화면의 supabaseClient를 함께 쓴다.
+(() => {
+  function setOpen(open) {
+    const button = document.querySelector(".menu-btn");
+    const panel = document.querySelector(".menu-panel");
+    if (!button || !panel) return;
+    panel.hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
+    button.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
+  }
+
+  function isOpen() {
+    const panel = document.querySelector(".menu-panel");
+    return !!panel && !panel.hidden;
+  }
+
+  // 로그인한 사람에게만 보이는 링크. 로그인하지 않았으면 아예 만들지 않는다
+  const MEMBER_LINKS = [
+    ["todo.html", "할 일"],
+    ["budget.html", "가계부"]
+  ];
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    const panel = document.querySelector(".menu-panel");
+    if (!panel || typeof supabaseClient === "undefined") return;
+    try {
+      const { data } = await supabaseClient.auth.getSession();
+      if (!data || !data.session) return;
+      const links = MEMBER_LINKS.map(([href, text]) => {
+        const link = document.createElement("a");
+        link.href = href;
+        link.textContent = text;
+        return link;
+      });
+      // "투표" 아래에 둔다 (관리자 메뉴보다 위)
+      const vote = panel.querySelector('a[href="vote.html"]');
+      if (vote) vote.after(...links);
+      else panel.append(...links);
+    } catch (err) {
+      console.warn("회원 메뉴 표시 실패:", err.message);
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (e.target.closest(".menu-btn")) setOpen(!isOpen());
+    else if (!e.target.closest(".menu-panel")) setOpen(false);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !isOpen()) return;
+    setOpen(false);
+    document.querySelector(".menu-btn").focus();
+  });
+
+  // "뒤로 가기"로 돌아왔을 때 메뉴가 열린 채로 남지 않게 한다
+  window.addEventListener("pageshow", () => setOpen(false));
+})();

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <script src="theme.js"></script>
+  <script src="admin.js"></script>
+  <script src="menu.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>자료실</title>
+</head>
+<body class="page-materials">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
+      <a href="login.html" id="authLink">로그인</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <div class="menu-panel" id="menuPanel" hidden>
+        <a href="notice.html">공지사항</a>
+        <a href="board.html">자유게시판</a>
+        <a href="booking.html">상담 신청</a>
+        <a href="materials.html">자료실</a>
+        <a href="vote.html">투표</a>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <h1>자료실</h1>
+    <ul class="material-list" id="materialList"></ul>
+    <p class="material-status" id="materialStatus" aria-live="polite">불러오는 중...</p>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const authLink = document.getElementById("authLink");
+    const listEl = document.getElementById("materialList");
+    const statusEl = document.getElementById("materialStatus");
+    // 상태값은 한글·영문 모두 알아본다
+    const STATUS = {
+      "대기": "pending", pending: "pending",
+      "승인": "approved", approved: "approved",
+      "거절": "rejected", rejected: "rejected"
+    };
+    let loggedIn = false;
+
+    authLink.addEventListener("click", async (e) => {
+      if (authLink.dataset.loggedIn !== "true") return; // 기본 동작: login.html로 이동
+      e.preventDefault();
+      try {
+        await supabaseClient.auth.signOut();
+      } catch (err) {
+        // 로그아웃 요청이 실패해도 이동은 진행한다
+      }
+      location.href = "login.html";
+    });
+
+    function setStatus(message, isError) {
+      statusEl.textContent = message;
+      statusEl.classList.toggle("error", !!isError);
+    }
+
+    function makeText(tag, className, text) {
+      const el = document.createElement(tag);
+      el.className = className;
+      el.textContent = text;
+      return el;
+    }
+
+    function makeButton(className, text, onClick) {
+      const button = makeText("button", className, text);
+      button.type = "button";
+      if (onClick) button.addEventListener("click", onClick);
+      return button;
+    }
+
+    function makeMessage() {
+      const el = makeText("p", "request-message", "");
+      el.setAttribute("role", "status");
+      return el;
+    }
+
+    // ----- 내 요청과 파일 주소 -----
+    // user_id로 거르지 않는다: 데이터베이스 규칙(RLS)이 내 요청만 보내준다
+    // materialId를 주면 그 자료의 것만 가져온다
+    async function fetchMine(materialId) {
+      let query = supabaseClient.from("material_requests").select("id, material_id, status");
+      if (materialId !== undefined) query = query.eq("material_id", materialId);
+      const { data, error } = await query;
+      if (error) throw error;
+      const requests = new Map(data.map((row) => [row.material_id, row]));
+
+      const approved = data.filter((row) => STATUS[row.status] === "approved").map((row) => row.material_id);
+      const files = new Map();
+      let fileError = null;
+      if (approved.length) {
+        const result = await supabaseClient
+          .from("material_files")
+          .select("material_id, url")
+          .in("material_id", approved);
+        fileError = result.error; // 파일 조회가 실패해도 요청 상태는 보여준다
+        (result.data || []).forEach((row) => {
+          if (!files.has(row.material_id)) files.set(row.material_id, []);
+          files.get(row.material_id).push(row.url);
+        });
+      }
+      return { requests, files, fileError };
+    }
+
+    // ----- 카드 아래쪽: 상태에 따라 다르게 그린다 -----
+    function renderAction(box, material, mine, notice) {
+      const message = makeMessage();
+      message.textContent = notice || "";
+      const request = mine.requests.get(material.id);
+
+      if (!request) {
+        const open = makeButton("primary-btn", "요청하기", () => {
+          open.remove();
+          showRequestForm(box, material, message);
+        });
+        box.replaceChildren(open, message);
+        return;
+      }
+
+      const key = STATUS[request.status];
+      if (key === "pending") {
+        const cancel = makeButton("cancel-btn", "요청 취소", () => cancelRequest(box, material, request, cancel, message));
+        box.replaceChildren(makeText("span", "request-state", "승인 대기 중"), cancel, message);
+      } else if (key === "rejected") {
+        box.replaceChildren(makeText("span", "request-state rejected", "거절됨"), message);
+      } else if (key === "approved") {
+        // 웹 주소(http, https)만 링크로 만든다
+        const urls = (mine.files.get(material.id) || []).filter((url) => /^https?:\/\//i.test(url));
+        const links = urls.map((url, i) => {
+          const link = makeText("a", "primary-btn", urls.length > 1 ? "다운로드 " + (i + 1) : "다운로드");
+          link.href = url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          return link;
+        });
+        if (!links.length) {
+          message.textContent = mine.fileError
+            ? "다운로드 주소를 불러오지 못했어요: " + mine.fileError.message
+            : "다운로드할 파일이 아직 없어요";
+        }
+        box.replaceChildren(makeText("span", "request-state approved", "승인됨"), ...links, message);
+      } else {
+        box.replaceChildren(makeText("span", "request-state", request.status || "-"), message);
+      }
+    }
+
+    // 카드 하나만 다시 그려, 다른 카드에 입력하던 내용이 지워지지 않게 한다
+    async function refreshCard(box, material, notice) {
+      try {
+        renderAction(box, material, await fetchMine(material.id), notice);
+      } catch (err) {
+        box.replaceChildren(makeText("p", "request-message", "요청 상태를 불러오지 못했어요. 새로고침해주세요: " + err.message));
+      }
+    }
+
+    function showRequestForm(box, material, message) {
+      const form = document.createElement("form");
+      form.className = "request-form";
+      form.noValidate = true;
+      const label = makeText("label", "", "요청 이유");
+      const input = document.createElement("textarea");
+      input.rows = 3;
+      input.maxLength = 500;
+      label.appendChild(input);
+      const send = makeButton("primary-btn", "보내기");
+      send.type = "submit";
+      const close = makeButton("plain-btn", "닫기", () => renderAction(box, material, { requests: new Map() }));
+      const buttons = document.createElement("div");
+      buttons.className = "request-buttons";
+      buttons.append(send, close);
+      form.append(label, buttons);
+      box.replaceChildren(form, message);
+      message.textContent = "";
+      input.focus();
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (send.disabled) return; // 저장 중 중복 제출 방지
+        const reason = input.value.trim();
+        if (!reason) {
+          message.textContent = "요청 이유를 입력해주세요";
+          input.focus();
+          return;
+        }
+        const setSaving = (saving) => {
+          send.disabled = saving;
+          close.disabled = saving;
+          input.readOnly = saving;
+        };
+        setSaving(true);
+        message.textContent = "보내는 중...";
+        try {
+          const { data, error: checkError } = await supabaseClient
+            .from("material_requests")
+            .select("id")
+            .eq("material_id", material.id)
+            .limit(1);
+          if (checkError) throw checkError;
+          if (data.length > 0) {
+            await refreshCard(box, material, "이미 요청한 자료입니다");
+            return;
+          }
+          const { error } = await supabaseClient
+            .from("material_requests")
+            .insert({ material_id: material.id, reason: reason });
+          if (error) throw error;
+          await refreshCard(box, material);
+        } catch (err) {
+          // 23505: 같은 값이 이미 있음 (데이터베이스에 중복 방지 제약이 있는 경우)
+          if (err.code === "23505") {
+            await refreshCard(box, material, "이미 요청한 자료입니다");
+            return;
+          }
+          message.textContent = "요청에 실패했어요: " + err.message;
+          setSaving(false);
+        }
+      });
+    }
+
+    async function cancelRequest(box, material, request, button, message) {
+      if (!confirm("'" + material.title + "' 요청을 취소할까요?")) return;
+      button.disabled = true;
+      message.textContent = "취소 중...";
+      try {
+        // 그사이 승인·거절된 요청은 지우지 않도록 상태도 함께 확인한다.
+        // 권한이 없으면 오류 없이 0건이 지워지므로, 지워진 줄을 돌려받아 확인한다.
+        const { data, error } = await supabaseClient
+          .from("material_requests")
+          .delete()
+          .eq("id", request.id)
+          .eq("status", request.status)
+          .select("id");
+        if (error) throw error;
+        await refreshCard(box, material,
+          data.length ? "" : "취소하지 못했어요. 이미 처리되었거나 취소할 수 없는 요청이에요");
+      } catch (err) {
+        message.textContent = "취소에 실패했어요: " + err.message;
+        button.disabled = false;
+      }
+    }
+
+    // ----- 목록 -----
+    function makeCard(material, mine, mineError) {
+      const item = document.createElement("li");
+      item.className = "material-card";
+      const box = document.createElement("div");
+      box.className = "request-box";
+      // textContent로 넣어, 자료 설명에 든 HTML이 실행되지 않게 한다
+      item.append(
+        makeText("h2", "material-title", material.title || "제목 없음"),
+        makeText("p", "material-description", material.description || ""),
+        box
+      );
+      if (!loggedIn) {
+        const link = makeText("a", "", "로그인 후 요청할 수 있습니다");
+        link.href = "login.html";
+        box.appendChild(link);
+      } else if (mineError) {
+        box.appendChild(makeText("p", "request-message", "요청 상태를 불러오지 못했어요: " + mineError.message));
+      } else {
+        renderAction(box, material, mine);
+      }
+      return item;
+    }
+
+    (async () => {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        const session = data && data.session;
+        updateTheme(session);
+        if (session) {
+          loggedIn = true;
+          authLink.textContent = "로그아웃";
+          authLink.dataset.loggedIn = "true";
+          document.getElementById("myPageLink").hidden = false;
+        }
+      } catch (err) {
+        // 확인 실패 시 비로그인 상태로 둔다
+      }
+
+      try {
+        const { data: materials, error } = await supabaseClient
+          .from("materials")
+          .select("id, title, description")
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false });
+        if (error) throw error;
+
+        let mine = null;
+        let mineError = null;
+        if (loggedIn) {
+          try {
+            mine = await fetchMine();
+          } catch (err) {
+            mineError = err; // 요청 상태를 못 불러와도 목록은 보여준다
+          }
+        }
+        listEl.replaceChildren(...materials.map((material) => makeCard(material, mine, mineError)));
+        setStatus(materials.length ? "" : "등록된 자료가 없습니다");
+      } catch (err) {
+        setStatus("자료를 불러오지 못했어요: " + err.message, true);
+      }
+    })();
+  </script>
+</body>
+</html>

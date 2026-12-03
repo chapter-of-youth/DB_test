@@ -53,6 +53,7 @@ a {
 }
 
 .site-header {
+  position: relative; /* 햄버거 메뉴 목록의 기준 위치 */
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -112,6 +113,52 @@ a {
 
 .site-nav a:hover {
   background: color-mix(in srgb, var(--on-main) 16%, transparent);
+}
+
+/* 햄버거 버튼과 눌렀을 때 열리는 메뉴 (menu.js) */
+.menu-btn {
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 20px;
+  line-height: 1.2;
+  color: var(--on-main);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.menu-btn:hover,
+.menu-btn[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--on-main) 16%, transparent);
+}
+
+.menu-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 16px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.menu-panel[hidden] {
+  display: none;
+}
+
+.site-nav .menu-panel a {
+  color: var(--text);
+}
+
+.site-nav .menu-panel a:hover {
+  color: var(--link);
+  background: var(--blue-50);
 }
 
 /* ==========================================================
@@ -1341,6 +1388,1180 @@ a {
 
 .page-login .toggle a {
   font-weight: 600;
+}
+
+/* ==========================================================
+   상담 시간 신청 (booking.html)  — body.page-booking
+   ========================================================== */
+.page-booking main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 56px 16px;
+}
+
+.page-booking h1 {
+  margin: 0 0 20px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--heading);
+}
+
+.page-booking .booking-card {
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(11, 61, 145, 0.08);
+}
+
+.page-booking .field {
+  margin-bottom: 16px;
+}
+
+.page-booking label,
+.page-booking .field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.page-booking input {
+  width: 100%;
+  padding: 11px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.page-booking input:focus {
+  outline: 2px solid var(--blue-600);
+  outline-offset: 0;
+  border-color: var(--blue-600);
+}
+
+/* 한 달 달력 */
+.page-booking .calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.page-booking .month-btn {
+  width: 36px;
+  height: 36px;
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--link);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.page-booking .calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.page-booking .calendar-week {
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--muted);
+}
+
+.page-booking .day-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 68px;
+  padding: 4px 0;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.page-booking .day-btn:hover:not(:disabled) {
+  background: var(--blue-50);
+}
+
+.page-booking .day-btn.today .day-number {
+  font-weight: 800;
+  text-decoration: underline;
+}
+
+.page-booking .day-btn[aria-pressed="true"] {
+  background: var(--blue-50);
+  border: 2px solid var(--link);
+}
+
+.page-booking .day-btn:disabled,
+.page-booking .month-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.page-booking .day-number {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.page-booking .day-booked,
+.page-booking .day-mine {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.page-booking .day-booked:empty,
+.page-booking .day-mine:empty {
+  display: none;
+}
+
+.page-booking .day-booked {
+  color: var(--muted);
+}
+
+.page-booking .day-mine {
+  padding: 0 4px;
+  color: var(--on-main);
+  background: var(--blue-700);
+  border-radius: 999px;
+}
+
+@media (max-width: 400px) {
+  .page-booking .booking-card {
+    padding: 20px 12px;
+  }
+
+  .page-booking .calendar-grid {
+    gap: 2px;
+  }
+
+  .page-booking .day-booked,
+  .page-booking .day-mine {
+    padding: 0 2px;
+    font-size: 10px;
+  }
+}
+
+.page-booking .slot-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.page-booking .slot-btn {
+  padding: 11px 8px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--link);
+  background: var(--surface);
+  border: 1px solid var(--blue-700);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.page-booking .slot-btn:hover:not(:disabled) {
+  background: var(--blue-50);
+}
+
+.page-booking .slot-btn[aria-pressed="true"],
+.page-booking .slot-btn[aria-pressed="true"]:hover:not(:disabled) {
+  color: var(--on-main);
+  background: var(--blue-700);
+}
+
+.page-booking .slot-btn:disabled {
+  color: var(--muted);
+  border-color: var(--border);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.page-booking .slot-status,
+.page-booking .list-status {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.page-booking .slot-status:empty,
+.page-booking .list-status:empty {
+  display: none;
+}
+
+.page-booking .slot-status.error,
+.page-booking .list-status.error {
+  color: var(--danger);
+}
+
+.page-booking .submit-btn {
+  width: 100%;
+  padding: 12px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--on-main);
+  background: var(--blue-700);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.page-booking .submit-btn:hover:not(:disabled) {
+  background: var(--blue-600);
+}
+
+.page-booking .submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.page-booking .form-result {
+  min-height: 1.6em;
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: var(--danger);
+}
+
+.page-booking .form-result.success {
+  color: var(--link);
+}
+
+.page-booking .my-bookings {
+  margin-top: 32px;
+}
+
+.page-booking .my-bookings h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--heading);
+}
+
+.page-booking .booking-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-booking .booking-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.page-booking .booking-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.page-booking .booking-time {
+  margin: 0;
+  font-weight: 700;
+}
+
+.page-booking .booking-detail {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* 상태 배지: 대기=회색, 승인=초록, 거절=빨강 (라이트/다크 공통 고정색) */
+.page-booking .booking-badge,
+.page-admin-bookings .booking-badge,
+.page-admin-materials .booking-badge {
+  flex: none;
+  padding: 1px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: #6b7280;
+  border-radius: 999px;
+}
+
+.page-booking .booking-badge.approved,
+.page-admin-bookings .booking-badge.approved,
+.page-admin-materials .booking-badge.approved {
+  background: #2e7d32;
+}
+
+.page-booking .booking-badge.rejected,
+.page-admin-bookings .booking-badge.rejected,
+.page-admin-materials .booking-badge.rejected {
+  background: #c62828;
+}
+
+.page-admin-bookings .booking-actions,
+.page-admin-materials .booking-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.page-booking .cancel-btn {
+  flex: none;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--danger);
+  background: var(--surface);
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.page-booking .cancel-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ==========================================================
+   자료실 (materials.html)  — body.page-materials
+   ========================================================== */
+.page-materials main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 56px 16px;
+}
+
+.page-materials h1 {
+  margin: 0 0 20px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--heading);
+}
+
+.page-materials .material-list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-materials .material-card {
+  min-width: 0;
+  padding: 22px 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(11, 61, 145, 0.08);
+  overflow-wrap: anywhere;
+}
+
+.page-materials .material-title {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--heading);
+}
+
+.page-materials .material-description {
+  margin: 0 0 16px;
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+
+.page-materials .request-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.page-materials .primary-btn,
+.page-materials .plain-btn,
+.page-materials .cancel-btn {
+  padding: 8px 16px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 10px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.page-materials .primary-btn {
+  color: var(--on-main);
+  background: var(--blue-700);
+  border: 1px solid var(--blue-700);
+}
+
+.page-materials .plain-btn {
+  color: var(--link);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.page-materials .cancel-btn {
+  color: var(--danger);
+  background: var(--surface);
+  border: 1px solid var(--danger);
+}
+
+.page-materials button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* 요청 상태 배지: 대기=회색, 승인=초록, 거절=빨강 */
+.page-materials .request-state {
+  padding: 2px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: #6b7280;
+  border-radius: 999px;
+}
+
+.page-materials .request-state.approved {
+  background: #2e7d32;
+}
+
+.page-materials .request-state.rejected {
+  background: #c62828;
+}
+
+.page-materials .request-form {
+  width: 100%;
+}
+
+.page-materials .request-form label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.page-materials .request-form textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 11px 12px;
+  font: inherit;
+  font-weight: 400;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  resize: vertical;
+}
+
+.page-materials .request-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.page-materials .request-message {
+  width: 100%;
+  margin: 0;
+  font-size: 14px;
+  color: var(--danger);
+}
+
+.page-materials .request-message:empty {
+  display: none;
+}
+
+.page-materials .material-status {
+  margin: 14px 0 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+.page-materials .material-status.error {
+  color: var(--danger);
+}
+
+/* ==========================================================
+   자료 관리 (admin-materials.html)  — body.page-admin-materials
+   ========================================================== */
+.page-admin-materials h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--heading);
+}
+
+.page-admin-materials .material-form {
+  margin-bottom: 36px;
+  padding: 24px 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.page-admin-materials .material-form label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.page-admin-materials .material-form input,
+.page-admin-materials .material-form textarea {
+  display: block;
+  width: 100%;
+  margin-bottom: 16px;
+  padding: 11px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.page-admin-materials .material-form textarea {
+  resize: vertical;
+}
+
+.page-admin-materials .material-form button {
+  width: 100%;
+  padding: 12px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--on-main);
+  background: var(--blue-700);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.page-admin-materials .material-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.page-admin-materials .form-result {
+  min-height: 1.6em;
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--danger);
+}
+
+.page-admin-materials .form-result.success {
+  color: var(--link);
+}
+
+/* ==========================================================
+   좋아요 (board.html, board-detail.html)
+   ========================================================== */
+.page-notice .like-count {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: #d6336c;
+}
+
+.page-notice-detail .like-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.page-notice-detail .like-box[hidden] {
+  display: none;
+}
+
+.page-notice-detail .like-btn {
+  width: 52px;
+  height: 52px;
+  font: inherit;
+  font-size: 26px;
+  line-height: 1;
+  color: #d6336c;
+  background: var(--surface);
+  border: 1px solid #d6336c;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.page-notice-detail .like-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.page-notice-detail .like-box .like-count {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.page-notice-detail .like-message {
+  width: 100%;
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+  color: var(--danger);
+}
+
+.page-notice-detail .like-message:empty {
+  display: none;
+}
+
+/* ==========================================================
+   투표 (vote.html)  — body.page-vote
+   ========================================================== */
+.page-vote main {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 56px 16px;
+}
+
+.page-vote h1 {
+  margin: 0 0 20px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--heading);
+}
+
+.page-vote .vote-card {
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(11, 61, 145, 0.08);
+}
+
+.page-vote .vote-card + .vote-card {
+  margin-top: 20px;
+}
+
+.page-vote .vote-card h2 {
+  margin: 0 0 16px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--heading);
+}
+
+.page-vote .vote-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.page-vote .vote-options[hidden] {
+  display: none;
+}
+
+.page-vote .vote-btn {
+  padding: 18px 8px;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--link);
+  background: var(--surface);
+  border: 1px solid var(--blue-700);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.page-vote .vote-btn:hover:not(:disabled) {
+  color: var(--on-main);
+  background: var(--blue-700);
+}
+
+.page-vote .vote-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.page-vote .vote-message {
+  margin: 0;
+  font-weight: 700;
+  text-align: center;
+}
+
+.page-vote .vote-error {
+  margin: 10px 0 0;
+  font-size: 14px;
+  text-align: center;
+  color: var(--danger);
+}
+
+.page-vote .vote-message:empty,
+.page-vote .vote-error:empty {
+  display: none;
+}
+
+.page-vote .result-list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-vote .result-list:empty {
+  display: none;
+}
+
+.page-vote .result-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.page-vote .result-name {
+  font-weight: 700;
+}
+
+.page-vote .result-value {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.page-vote .result-bar {
+  height: 14px;
+  overflow: hidden;
+  background: var(--blue-50);
+  border-radius: 999px;
+}
+
+.page-vote .result-fill {
+  height: 100%;
+  background: var(--link);
+  border-radius: 999px;
+  transition: width 0.3s;
+}
+
+.page-vote .result-status {
+  margin: 16px 0 0;
+  font-size: 14px;
+  text-align: right;
+  color: var(--muted);
+}
+
+.page-vote .result-status.error {
+  color: var(--danger);
+}
+
+/* ==========================================================
+   할 일 (todo.html)  — body.page-todo
+   ========================================================== */
+.page-todo main {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 56px 16px;
+}
+
+.page-todo h1 {
+  margin: 0 0 20px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--heading);
+}
+
+.page-todo .todo-card {
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(11, 61, 145, 0.08);
+}
+
+.page-todo .todo-form {
+  display: flex;
+  flex-wrap: wrap; /* 좁은 화면에서는 날짜 칸과 버튼이 아래로 내려간다 */
+  gap: 8px;
+}
+
+.page-todo .todo-form input {
+  flex: 1 1 180px;
+  min-width: 0;
+  padding: 11px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.page-todo .todo-form input[type="date"] {
+  flex: 1 0 150px;
+  max-width: 170px;
+}
+
+.page-todo .todo-form button {
+  flex: none;
+  padding: 11px 18px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--on-main);
+  background: var(--blue-700);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.page-todo button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.page-todo input[type="checkbox"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--blue-700);
+  cursor: pointer;
+}
+
+.page-todo .hide-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 14px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.page-todo .todo-error {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--danger);
+}
+
+.page-todo .todo-error:empty,
+.page-todo .todo-status:empty,
+.page-todo .todo-list:empty {
+  display: none;
+}
+
+.page-todo .todo-list {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-todo .todo-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.page-todo .todo-list li[hidden] {
+  display: none;
+}
+
+.page-todo .todo-list label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.page-todo .todo-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.page-todo .todo-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.page-todo .todo-due {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* 마감일이 지났는데 아직 안 한 항목 */
+.page-todo .todo-list li.overdue:not(.done) .todo-title,
+.page-todo .todo-list li.overdue:not(.done) .todo-due {
+  color: var(--danger);
+}
+
+.page-todo .todo-list li.done .todo-title {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.page-todo .todo-delete {
+  flex: none;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--danger);
+  background: var(--surface);
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.page-todo .todo-status {
+  margin: 16px 0 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* ==========================================================
+   가계부 (budget.html)  — body.page-budget
+   ========================================================== */
+.page-budget {
+  --income: #1565c0;
+  --expense: #c62828;
+}
+
+html[data-mode="dark"] .page-budget {
+  --income: #7ab8ff;
+  --expense: #ff8a8a;
+}
+
+.page-budget main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 56px 16px;
+}
+
+.page-budget h1 {
+  margin: 0 0 20px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--heading);
+}
+
+.page-budget .month-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-weight: 600;
+}
+
+.page-budget input[type="month"],
+.page-budget input[type="text"] {
+  padding: 11px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.page-budget input[type="text"] {
+  width: 100%;
+}
+
+.page-budget .summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 0 0 20px;
+}
+
+.page-budget .summary div,
+.page-budget .budget-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(11, 61, 145, 0.08);
+}
+
+.page-budget .summary div {
+  min-width: 0;
+  padding: 16px;
+}
+
+.page-budget .summary dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.page-budget .summary dd {
+  margin: 4px 0 0;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.page-budget .income {
+  color: var(--income);
+}
+
+.page-budget .expense {
+  color: var(--expense);
+}
+
+.page-budget .budget-card {
+  padding: 24px;
+}
+
+.page-budget .field {
+  margin: 0 0 16px;
+}
+
+.page-budget .budget-card .field > label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.page-budget .type-options {
+  display: flex;
+  gap: 20px;
+  padding: 0;
+  border: 0;
+}
+
+.page-budget .type-options legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.page-budget .type-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.page-budget .type-options input {
+  accent-color: var(--blue-700);
+}
+
+.page-budget .submit-btn {
+  width: 100%;
+  padding: 12px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--on-main);
+  background: var(--blue-700);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.page-budget button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.page-budget .form-result {
+  min-height: 1.6em;
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--danger);
+}
+
+.page-budget .form-result.success {
+  color: var(--link);
+}
+
+.page-budget .records {
+  margin-top: 32px;
+}
+
+.page-budget .records h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--heading);
+}
+
+.page-budget .record-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-budget .record-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.page-budget .record-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.page-budget .record-name {
+  font-weight: 600;
+}
+
+.page-budget .record-date {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.page-budget .record-amount {
+  flex: none;
+  font-weight: 800;
+}
+
+.page-budget .record-delete {
+  flex: none;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--danger);
+  background: var(--surface);
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.page-budget .list-error {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--danger);
+}
+
+.page-budget .list-status {
+  margin: 14px 0 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+.page-budget .list-error:empty,
+.page-budget .list-status:empty {
+  display: none;
 }
 
 /* ==========================================================

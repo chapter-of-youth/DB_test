@@ -11,6 +11,7 @@
   <script src="theme.js"></script>
   <script src="grade.js"></script>
   <script src="admin.js"></script>
+  <script src="menu.js"></script>
   <link rel="stylesheet" href="style.css">
   <title>자유게시판</title>
 </head>
@@ -18,11 +19,16 @@
   <header class="site-header">
     <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
     <nav class="site-nav">
-      <a href="index.html">홈</a>
-      <a href="notice.html">공지사항</a>
-      <a href="board.html">자유게시판</a>
       <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
       <a href="login.html" id="authLink">로그인</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <div class="menu-panel" id="menuPanel" hidden>
+        <a href="notice.html">공지사항</a>
+        <a href="board.html">자유게시판</a>
+        <a href="booking.html">상담 신청</a>
+        <a href="materials.html">자료실</a>
+        <a href="vote.html">투표</a>
+      </div>
     </nav>
   </header>
   <main>
@@ -92,7 +98,45 @@
     let loadedCount = 0;   // 지금까지 화면에 붙인 글 개수 (다음 요청의 시작 위치)
     const moreBtn = document.getElementById("moreBtn");
 
-    function appendItems(items, excellent) {
+    // 주어진 글들의 좋아요 수를 센다 (글 번호 → 개수). 실패하면 null: 목록은 숫자 없이 보여준다
+    async function fetchLikeCounts(boardIds) {
+      const counts = new Map(boardIds.map((id) => [String(id), 0]));
+      if (boardIds.length === 0) return counts;
+      try {
+        let loaded = 0;
+        // 서버는 한 번에 돌려주는 줄 수에 제한이 있어(기본 1000), 빈 결과가 올 때까지 이어서 가져온다
+        while (true) {
+          const { data, error } = await supabaseClient
+            .from("likes")
+            .select("board_id")
+            .in("board_id", boardIds)
+            .order("id", { ascending: true })
+            .range(loaded, loaded + 999);
+          if (error) throw error;
+          if (!data || data.length === 0) return counts;
+          data.forEach((row) => counts.set(String(row.board_id), counts.get(String(row.board_id)) + 1));
+          loaded += data.length;
+        }
+      } catch (err) {
+        console.warn("좋아요 수 확인 실패:", err.message);
+        return null;
+      }
+    }
+
+    function showLikeCount(el, counts) {
+      el.hidden = !counts;
+      el.textContent = counts ? "♥ " + (counts.get(el.dataset.boardId) || 0) : "";
+    }
+
+    // 상세 화면에서 "뒤로 가기"로 돌아오면 좋아요 수를 다시 센다
+    window.addEventListener("pageshow", async (e) => {
+      if (!e.persisted) return;
+      const els = [...listEl.querySelectorAll(".like-count")];
+      const counts = await fetchLikeCounts(els.map((el) => el.dataset.boardId));
+      if (counts) els.forEach((el) => showLikeCount(el, counts));
+    });
+
+    function appendItems(items, excellent, likes) {
       items.forEach((post) => {
         const li = document.createElement("li");
         const a = document.createElement("a");
@@ -109,6 +153,11 @@
         titleEl.className = "notice-title";
         titleEl.textContent = (post.is_secret ? "🔒 " : "") + post.title;
         titleWrap.appendChild(titleEl);
+        const likeEl = document.createElement("span");
+        likeEl.className = "like-count";
+        likeEl.dataset.boardId = post.id;
+        showLikeCount(likeEl, likes);
+        titleWrap.appendChild(likeEl);
         if (isNew(post.created_at)) {
           const badge = document.createElement("span");
           badge.className = "new-badge";
@@ -155,7 +204,10 @@
         const rows = data || [];
         const hasMore = rows.length > PAGE_SIZE;
         const items = rows.slice(0, PAGE_SIZE);
-        const excellent = await getExcellentUsers(supabaseClient, items.map((p) => p.user_id));
+        const [excellent, likes] = await Promise.all([
+          getExcellentUsers(supabaseClient, items.map((p) => p.user_id)),
+          fetchLikeCounts(items.map((p) => p.id))
+        ]);
         if (myRequest !== requestId) return;
         if (items.length === 0 && loadedCount === 0) {
           statusEl.textContent = keyword ? "검색 결과가 없습니다" : "등록된 글이 없습니다";
@@ -163,7 +215,7 @@
         } else {
           statusEl.hidden = true;
         }
-        appendItems(items, excellent);
+        appendItems(items, excellent, likes);
         loadedCount += items.length;
         moreBtn.hidden = !hasMore;
       } catch (err) {
