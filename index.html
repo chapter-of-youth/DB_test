@@ -9,6 +9,8 @@
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
   <script src="theme.js"></script>
+  <script src="grade.js"></script>
+  <script src="admin.js"></script>
   <link rel="stylesheet" href="style.css">
   <title>DB 테스트</title>
 </head>
@@ -19,15 +21,31 @@
       <span class="welcome" id="welcome" hidden></span>
       <nav class="site-nav">
         <a href="index.html">홈</a>
+        <a href="notice.html">공지사항</a>
+        <a href="qna.html">Q&amp;A</a>
+        <a href="review.html">리뷰</a>
         <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
         <a href="login.html" id="authLink">로그인</a>
       </nav>
     </div>
   </header>
-  <main>
-    <div class="birthday-banner" id="birthdayBanner" hidden>생일 축하합니다!!!</div>
+  <!-- main(최대 너비 880px) 밖에 두어 화면 가로 전체를 채운다 -->
+  <section class="hero">
     <h1>DB 테스트</h1>
     <p class="lead">Supabase 연결 테스트 페이지입니다.</p>
+    <div class="hero-actions">
+      <a class="hero-cta" href="notice.html">공지사항 보러가기</a>
+      <a class="hero-cta" href="board.html">자유게시판 보러가기</a>
+      <a class="hero-cta" href="inquiry.html">문의하기</a>
+    </div>
+  </section>
+  <main>
+    <div class="birthday-banner" id="birthdayBanner" hidden>생일 축하합니다!!!</div>
+    <section class="recent-notices">
+      <h2>최근 공지사항</h2>
+      <ul class="recent-list" id="recentNotices"></ul>
+      <p class="recent-status" id="recentStatus" aria-live="polite">불러오는 중...</p>
+    </section>
   </main>
 
   <script>
@@ -45,6 +63,72 @@
       location.href = "login.html";
     });
 
+    function formatDate(iso) {
+      const d = new Date(iso);
+      if (isNaN(d)) return "-";
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" +
+             String(d.getDate()).padStart(2, "0");
+    }
+
+    // 카드 썸네일: 사진이 있으면 사진, 없거나 불러오지 못하면 로고(DB 마크)
+    function makeLogoThumb() {
+      const box = document.createElement("span");
+      box.className = "card-thumb card-thumb-logo";
+      const mark = document.createElement("span");
+      mark.className = "card-thumb-mark";
+      mark.textContent = "DB";
+      box.appendChild(mark);
+      return box;
+    }
+
+    function makeThumb(url) {
+      if (!url) return makeLogoThumb();
+      const img = document.createElement("img");
+      img.className = "card-thumb";
+      img.alt = "";
+      img.loading = "lazy";
+      img.addEventListener("error", () => img.replaceWith(makeLogoThumb()));
+      img.src = url;
+      return img;
+    }
+
+    // 최근 공지사항 (최신 글 3개, 카드)
+    (async () => {
+      const listEl = document.getElementById("recentNotices");
+      const statusEl = document.getElementById("recentStatus");
+      try {
+        const { data, error } = await supabaseClient
+          .from("notices")
+          .select("id, title, created_at, image_url")
+          .order("created_at", { ascending: false })
+          .limit(3);
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+          statusEl.textContent = "아직 등록된 공지사항이 없습니다";
+          return;
+        }
+        data.forEach((n) => {
+          const li = document.createElement("li");
+          const a = document.createElement("a");
+          a.href = "notice-detail.html?id=" + encodeURIComponent(n.id);
+          const titleEl = document.createElement("span");
+          titleEl.className = "card-title";
+          titleEl.textContent = n.title;
+          const dateEl = document.createElement("span");
+          dateEl.className = "card-date";
+          dateEl.textContent = formatDate(n.created_at);
+          a.append(makeThumb(n.image_url), titleEl, dateEl);
+          li.appendChild(a);
+          listEl.appendChild(li);
+        });
+        statusEl.hidden = true;
+      } catch (err) {
+        statusEl.textContent = "공지사항을 불러오지 못했어요: " + err.message;
+        statusEl.classList.add("error");
+      }
+    })();
+
     (async () => {
       try {
         const { data } = await supabaseClient.auth.getSession();
@@ -57,6 +141,10 @@
           const welcome = document.getElementById("welcome");
           welcome.textContent = (meta.name || "회원") + "님 환영합니다";
           welcome.hidden = false;
+          const userId = data.session.user.id;
+          getExcellentUsers(supabaseClient, [userId]).then((excellent) => { // grade.js
+            welcome.textContent = withCrown(meta.name || "회원", userId, excellent) + "님 환영합니다";
+          });
 
           // 생년월일(YYYY-MM-DD)의 월-일이 오늘과 같으면 생일 축하 메시지를 보여준다
           const birth = typeof meta.birthdate === "string" ? meta.birthdate : "";

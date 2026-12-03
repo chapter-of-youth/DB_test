@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <script src="theme.js"></script>
+  <script src="grade.js"></script>
+  <script src="admin.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>공지사항</title>
+</head>
+<body class="page-notice-detail">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="index.html">홈</a>
+      <a href="notice.html">공지사항</a>
+      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
+      <a href="login.html" id="authLink">로그인</a>
+    </nav>
+  </header>
+  <main>
+    <a class="back-link" href="notice.html">&larr; 목록으로</a>
+    <p class="detail-status" id="detailStatus" aria-live="polite">불러오는 중...</p>
+    <article class="detail" id="detail" hidden>
+      <h1 id="detailTitle"></h1>
+      <p class="detail-meta"><span id="detailAuthor"></span> · <span id="detailDate"></span></p>
+      <div class="detail-content" id="detailContent"></div>
+      <nav class="detail-nav" aria-label="이전 글 / 다음 글">
+        <a class="nav-btn" id="prevBtn" aria-disabled="true">&larr; 이전 글</a>
+        <a class="nav-btn" id="nextBtn" aria-disabled="true">다음 글 &rarr;</a>
+      </nav>
+    </article>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const authLink = document.getElementById("authLink");
+    const statusEl = document.getElementById("detailStatus");
+
+    authLink.addEventListener("click", async (e) => {
+      if (authLink.dataset.loggedIn !== "true") return; // 기본 동작: login.html로 이동
+      e.preventDefault();
+      try {
+        await supabaseClient.auth.signOut();
+      } catch (err) {
+        // 로그아웃 요청이 실패해도 이동은 진행한다
+      }
+      location.href = "login.html";
+    });
+
+    (async () => {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        updateTheme(data && data.session);
+        if (data && data.session) {
+          authLink.textContent = "로그아웃";
+          authLink.dataset.loggedIn = "true";
+          document.getElementById("myPageLink").hidden = false;
+        }
+      } catch (err) {
+        // 확인 실패 시 비로그인 상태로 둔다
+      }
+    })();
+
+    function formatDate(iso) {
+      const d = new Date(iso);
+      if (isNaN(d)) return "-";
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" +
+             String(d.getDate()).padStart(2, "0");
+    }
+
+    // 이전 글 = id가 더 작은 글 중 가장 가까운 것, 다음 글 = id가 더 큰 글 중 가장 가까운 것
+    // (글이 삭제돼 id에 빈 번호가 있어도 이어지도록 "바로 앞/뒤 번호"가 아니라 "가장 가까운 글"을 찾는다)
+    function setNavBtn(btn, row) {
+      if (row) {
+        btn.href = "notice-detail.html?id=" + encodeURIComponent(row.id);
+        btn.removeAttribute("aria-disabled");
+      } else {
+        btn.removeAttribute("href"); // 링크가 아니게 되어 눌러도 아무 일이 없다
+        btn.setAttribute("aria-disabled", "true");
+      }
+    }
+
+    async function loadNeighbors(id) {
+      try {
+        const [prev, next] = await Promise.all([
+          supabaseClient.from("notices").select("id").lt("id", id)
+            .order("id", { ascending: false }).limit(1),
+          supabaseClient.from("notices").select("id").gt("id", id)
+            .order("id", { ascending: true }).limit(1)
+        ]);
+        setNavBtn(document.getElementById("prevBtn"), prev.data && prev.data[0]);
+        setNavBtn(document.getElementById("nextBtn"), next.data && next.data[0]);
+      } catch (err) {
+        // 이웃 글 조회에 실패하면 두 버튼은 흐린 채로 둔다
+      }
+    }
+
+    // 작성자가 아니어도 "수정"·"삭제" 버튼을 볼 수 있는 관리자 이메일
+    // (화면 표시용이다. 실제 수정·삭제 허용 여부는 데이터베이스 정책이 결정한다)
+    const ADMIN_EMAIL = "wldudrha@naver.com";
+
+    async function deletePost(post, btn) {
+      if (!confirm("정말 삭제하시겠습니까?")) return; // 취소하면 아무 일도 하지 않는다
+      btn.disabled = true;
+      statusEl.hidden = true;
+      try {
+        const { data, error } = await supabaseClient
+          .from("notices")
+          .delete()
+          .eq("id", post.id)
+          .select("id");
+        if (error) throw error;
+        // 정책에 막히면 오류 없이 0건이 삭제되므로, 실제로 지워진 글이 있는지 확인한다
+        if (!data || data.length === 0) {
+          throw new Error("삭제된 글이 없습니다. 로그인 상태와 삭제 권한을 확인해주세요.");
+        }
+        location.href = "notice.html";
+      } catch (err) {
+        showError("삭제에 실패했어요: " + err.message);
+        statusEl.hidden = false;
+        btn.disabled = false;
+      }
+    }
+
+    // 글 작성자(uuid가 user_id와 같음)이거나 관리자일 때만 "수정"·"삭제" 버튼을 만든다
+    // (그 외에는 버튼이 화면에 아예 존재하지 않는다)
+    async function showOwnerButtons(post) {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        const user = data && data.session ? data.session.user : null;
+        if (!user) return;
+        const isAuthor = !!post.user_id && user.id === post.user_id;
+        const isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL;
+        if (!isAuthor && !isAdmin) return;
+        const btn = document.createElement("a");
+        btn.className = "edit-btn";
+        btn.href = "notice-edit.html?id=" + encodeURIComponent(post.id);
+        btn.textContent = "수정";
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "delete-btn";
+        deleteBtn.textContent = "삭제";
+        deleteBtn.addEventListener("click", () => deletePost(post, deleteBtn));
+        const actions = document.createElement("div");
+        actions.className = "owner-actions";
+        actions.append(btn, deleteBtn);
+        document.querySelector(".detail-nav").before(actions);
+      } catch (err) {
+        // 로그인 확인에 실패하면 버튼을 보여주지 않는다
+      }
+    }
+
+    function showError(message) {
+      statusEl.textContent = message;
+      statusEl.classList.add("error");
+    }
+
+    (async () => {
+      const id = new URLSearchParams(location.search).get("id");
+      if (!id) {
+        showError("잘못된 주소입니다.");
+        return;
+      }
+      try {
+        const { data, error } = await supabaseClient
+          .from("notices")
+          .select("id, title, content, author_name, created_at, user_id")
+          .eq("id", id)
+          .maybeSingle();
+        if (error) throw error;
+        if (!data) {
+          showError("존재하지 않는 글입니다.");
+          return;
+        }
+        document.title = data.title + " - 공지사항";
+        document.getElementById("detailTitle").textContent = data.title;
+        document.getElementById("detailAuthor").textContent = data.author_name || "이름 없음";
+        document.getElementById("detailDate").textContent = formatDate(data.created_at);
+        getExcellentUsers(supabaseClient, [data.user_id]).then((excellent) => { // grade.js
+          document.getElementById("detailAuthor").textContent =
+            withCrown(data.author_name || "이름 없음", data.user_id, excellent);
+        });
+        document.getElementById("detailContent").textContent = data.content;
+        statusEl.hidden = true;
+        document.getElementById("detail").hidden = false;
+        loadNeighbors(data.id);
+        showOwnerButtons(data);
+      } catch (err) {
+        showError("글을 불러오지 못했어요: " + err.message);
+      }
+    })();
+  </script>
+</body>
+</html>

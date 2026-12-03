@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <!-- 로그인 확인이 끝나기 전에는 내용을 전혀 보여주지 않는다 -->
+  <style id="hideUntilChecked">html { visibility: hidden; }</style>
+  <script src="theme.js"></script>
+  <script src="author.js"></script>
+  <script src="admin.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>자유게시판 글쓰기</title>
+</head>
+<body class="page-notice-write">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="index.html">홈</a>
+      <a href="notice.html">공지사항</a>
+      <a href="board.html">자유게시판</a>
+      <a href="mypage.html">마이페이지</a>
+    </nav>
+  </header>
+  <main>
+    <h1>새 글 쓰기</h1>
+    <!-- novalidate: 브라우저 기본 말풍선 대신 아래 오류 문구를 보여준다 -->
+    <form class="write-card" id="writeForm" novalidate>
+      <div>
+        <label for="title">제목</label>
+        <input type="text" id="title" required maxlength="200" autocomplete="off">
+      </div>
+      <div>
+        <label for="content">내용</label>
+        <textarea id="content" rows="10" required></textarea>
+      </div>
+      <div>
+        <label class="check-label"><input type="checkbox" id="isSecret"> 비밀글</label>
+      </div>
+      <!-- 관리자에게만 보인다 -->
+      <div id="noticeField" hidden>
+        <label class="check-label"><input type="checkbox" id="isNotice"> 공지로 등록</label>
+      </div>
+      <button type="submit" id="submitBtn">등록</button>
+      <p id="result" aria-live="polite"></p>
+    </form>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const form = document.getElementById("writeForm");
+    const titleInput = document.getElementById("title");
+    const contentInput = document.getElementById("content");
+    const resultEl = document.getElementById("result");
+    const submitBtn = document.getElementById("submitBtn");
+    const noticeField = document.getElementById("noticeField");
+    const isNoticeInput = document.getElementById("isNotice");
+    const isSecretInput = document.getElementById("isSecret");
+    let currentUser = null;
+    let currentIsAdmin = false;
+
+    function showResult(message, ok) {
+      resultEl.textContent = message;
+      resultEl.classList.toggle("success", !!ok);
+    }
+
+    (async () => {
+      let user = null;
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        updateTheme(data && data.session);
+        user = data && data.session ? data.session.user : null;
+      } catch (err) {
+        user = null;
+      }
+
+      if (!user) {
+        location.replace("login.html");
+        return; // 화면은 숨겨진 채로 이동
+      }
+
+      // 관리자(admin.js)일 때만 "공지로 등록" 체크박스를 보여준다
+      currentIsAdmin = await isAdmin(supabaseClient, user.id);
+      noticeField.hidden = !currentIsAdmin;
+      currentUser = user;
+      document.getElementById("hideUntilChecked").remove();
+    })();
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const title = titleInput.value.trim();
+      const content = contentInput.value.trim();
+      if (!title) {
+        showResult("제목을 입력해주세요", false);
+        titleInput.focus();
+        return;
+      }
+      if (!content) {
+        showResult("내용을 입력해주세요", false);
+        contentInput.focus();
+        return;
+      }
+
+      submitBtn.disabled = true;
+      showResult("등록 중...", true);
+      try {
+        // user_id는 보내지 않는다 (데이터베이스가 자동으로 채운다)
+        const post = { title: title, content: content, author_name: getAuthorName(currentUser) }; // author.js
+        post.is_secret = isSecretInput.checked;
+        // 체크하지 않으면 보내지 않는다 (데이터베이스 기본값 false)
+        if (currentIsAdmin && isNoticeInput.checked) post.is_notice = true;
+        const { error } = await supabaseClient.from("board").insert(post);
+        if (error) throw error;
+        form.reset();
+        showResult("등록되었습니다", true);
+        // 잠깐 안내 문구를 보여준 뒤 목록으로 이동한다 (버튼은 계속 잠가 중복 등록 방지)
+        setTimeout(() => { location.href = "board.html"; }, 800);
+        return;
+      } catch (err) {
+        showResult("등록에 실패했어요: " + err.message, false);
+      }
+      submitBtn.disabled = false;
+    });
+  </script>
+</body>
+</html>

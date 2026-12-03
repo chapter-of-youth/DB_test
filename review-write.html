@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <!-- 로그인 확인이 끝나기 전에는 내용을 전혀 보여주지 않는다 -->
+  <style id="hideUntilChecked">html { visibility: hidden; }</style>
+  <script src="theme.js"></script>
+  <script src="admin.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>리뷰 작성</title>
+</head>
+<body class="page-notice-write">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="index.html">홈</a>
+      <a href="notice.html">공지사항</a>
+      <a href="qna.html">Q&amp;A</a>
+      <a href="review.html">리뷰</a>
+      <a href="mypage.html">마이페이지</a>
+    </nav>
+  </header>
+  <main>
+    <h1>리뷰 작성</h1>
+    <form class="write-card" id="noticeForm">
+      <div>
+        <label for="title">제목</label>
+        <input type="text" id="title" required maxlength="200" autocomplete="off">
+      </div>
+      <div>
+        <label for="rating">별점</label>
+        <select id="rating" required>
+          <option value="" selected disabled>별점을 선택하세요</option>
+          <option value="5">★★★★★ (5점)</option>
+          <option value="4">★★★★☆ (4점)</option>
+          <option value="3">★★★☆☆ (3점)</option>
+          <option value="2">★★☆☆☆ (2점)</option>
+          <option value="1">★☆☆☆☆ (1점)</option>
+        </select>
+      </div>
+      <div>
+        <label for="content">내용</label>
+        <textarea id="content" rows="10" required></textarea>
+      </div>
+      <button type="submit" id="submitBtn">등록</button>
+      <p id="result" aria-live="polite"></p>
+    </form>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const form = document.getElementById("noticeForm");
+    const resultEl = document.getElementById("result");
+    const submitBtn = document.getElementById("submitBtn");
+    let currentUser = null;
+
+    function showResult(message, ok) {
+      resultEl.textContent = message;
+      resultEl.classList.toggle("success", !!ok);
+    }
+
+    (async () => {
+      let user = null;
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        updateTheme(data && data.session);
+        user = data && data.session ? data.session.user : null;
+      } catch (err) {
+        user = null;
+      }
+
+      if (!user) {
+        location.replace("login.html");
+        return; // 화면은 숨겨진 채로 이동
+      }
+
+      currentUser = user;
+      document.getElementById("hideUntilChecked").remove();
+    })();
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const title = document.getElementById("title").value.trim();
+      const content = document.getElementById("content").value.trim();
+      if (!title || !content) {
+        showResult("제목과 내용을 입력해주세요.", false);
+        return;
+      }
+
+      const rating = Number(document.getElementById("rating").value);
+      if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+        showResult("별점을 1~5점 중에서 선택해주세요.", false);
+        return;
+      }
+
+      submitBtn.disabled = true;
+      showResult("", true);
+      try {
+        showResult("등록 중...", true);
+        const { error } = await supabaseClient.from("review").insert({
+          title: title,
+          content: content,
+          rating: rating
+        });
+        if (error) throw error;
+        form.reset();
+        showResult("등록되었습니다", true);
+        // 잠깐 안내 문구를 보여준 뒤 목록으로 이동한다 (버튼은 계속 잠가 중복 등록 방지)
+        setTimeout(() => { location.href = "review.html"; }, 800);
+        return;
+      } catch (err) {
+        showResult("등록에 실패했어요: " + err.message, false);
+      }
+      submitBtn.disabled = false;
+    });
+  </script>
+</body>
+</html>

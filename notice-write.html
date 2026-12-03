@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <!-- 로그인 확인이 끝나기 전에는 내용을 전혀 보여주지 않는다 -->
+  <style id="hideUntilChecked">html { visibility: hidden; }</style>
+  <script src="theme.js"></script>
+  <script src="admin.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>공지사항 작성</title>
+</head>
+<body class="page-notice-write">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="index.html">홈</a>
+      <a href="notice.html">공지사항</a>
+      <a href="mypage.html">마이페이지</a>
+    </nav>
+  </header>
+  <main>
+    <h1>공지사항 작성</h1>
+    <form class="write-card" id="noticeForm">
+      <div>
+        <label for="category">분류</label>
+        <select id="category">
+          <option value="공지" selected>공지</option>
+          <option value="행사">행사</option>
+          <option value="안내">안내</option>
+        </select>
+      </div>
+      <div>
+        <label for="title">제목</label>
+        <input type="text" id="title" required maxlength="200" autocomplete="off">
+      </div>
+      <div>
+        <label for="content">내용</label>
+        <textarea id="content" rows="10" required></textarea>
+      </div>
+      <div>
+        <label for="image">사진 (선택, jpg/png)</label>
+        <input type="file" id="image" accept="image/jpeg,image/png">
+      </div>
+      <p class="upload-status" id="uploadStatus" aria-live="polite" hidden>업로드 중...</p>
+      <button type="submit" id="submitBtn">등록</button>
+      <p id="result" aria-live="polite"></p>
+    </form>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const form = document.getElementById("noticeForm");
+    const resultEl = document.getElementById("result");
+    const submitBtn = document.getElementById("submitBtn");
+    const imageInput = document.getElementById("image");
+    const uploadStatus = document.getElementById("uploadStatus");
+    const ALLOWED_TYPES = { "image/jpeg": "jpg", "image/png": "png" };
+    let currentUser = null;
+
+    function showResult(message, ok) {
+      resultEl.textContent = message;
+      resultEl.classList.toggle("success", !!ok);
+    }
+
+    (async () => {
+      let user = null;
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        updateTheme(data && data.session);
+        user = data && data.session ? data.session.user : null;
+      } catch (err) {
+        user = null;
+      }
+
+      if (!user) {
+        location.replace("login.html");
+        return; // 화면은 숨겨진 채로 이동
+      }
+
+      currentUser = user;
+      document.getElementById("hideUntilChecked").remove();
+    })();
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const title = document.getElementById("title").value.trim();
+      const content = document.getElementById("content").value.trim();
+      if (!title || !content) {
+        showResult("제목과 내용을 입력해주세요.", false);
+        return;
+      }
+
+      // 사진은 선택사항: jpg/png만 허용한다 (accept 속성은 우회될 수 있어 한 번 더 확인)
+      const file = imageInput.files[0] || null;
+      const ext = file ? ALLOWED_TYPES[file.type] : null;
+      if (file && !ext) {
+        showResult("사진은 jpg 또는 png 파일만 올릴 수 있어요.", false);
+        return;
+      }
+
+      const meta = currentUser.user_metadata || {};
+      submitBtn.disabled = true;
+      showResult("", true);
+      let uploadedPath = null;
+      try {
+        let imageUrl = null; // 사진이 없으면 image_url은 비워둔다
+        if (file) {
+          uploadStatus.hidden = false; // "업로드 중..."
+          // 원래 파일 이름(한글 등)은 쓰지 않고, 겹치지 않는 영문 이름으로 저장한다
+          const rand = Math.random().toString(36).slice(2, 8);
+          const path = currentUser.id + "/" + Date.now() + "-" + rand + "." + ext;
+          const up = await supabaseClient.storage
+            .from("notice-images")
+            .upload(path, file, { contentType: file.type });
+          uploadStatus.hidden = true;
+          if (up.error) throw new Error("사진 업로드 실패: " + up.error.message);
+          uploadedPath = path;
+          imageUrl = supabaseClient.storage.from("notice-images").getPublicUrl(path).data.publicUrl;
+        }
+
+        showResult("등록 중...", true);
+        const { error } = await supabaseClient.from("notices").insert({
+          category: document.getElementById("category").value,
+          title: title,
+          content: content,
+          author_name: meta.name || "이름 없음",
+          image_url: imageUrl
+        });
+        if (error) throw error;
+        form.reset();
+        showResult("등록되었습니다", true);
+        // 잠깐 안내 문구를 보여준 뒤 목록으로 이동한다 (버튼은 계속 잠가 중복 등록 방지)
+        setTimeout(() => { location.href = "notice.html"; }, 800);
+        return;
+      } catch (err) {
+        uploadStatus.hidden = true;
+        // 사진은 올라갔는데 글 저장이 실패했다면, 쓰이지 않는 사진을 지운다 (실패해도 무시)
+        if (uploadedPath) {
+          try { await supabaseClient.storage.from("notice-images").remove([uploadedPath]); } catch (e) {}
+        }
+        showResult("등록에 실패했어요: " + err.message, false);
+      }
+      submitBtn.disabled = false;
+    });
+  </script>
+</body>
+</html>

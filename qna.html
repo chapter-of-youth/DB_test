@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <script src="theme.js"></script>
+  <script src="admin.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>Q&amp;A</title>
+</head>
+<body class="page-notice">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="index.html">홈</a>
+      <a href="notice.html">공지사항</a>
+      <a href="qna.html">Q&amp;A</a>
+      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
+      <a href="login.html" id="authLink">로그인</a>
+    </nav>
+  </header>
+  <main>
+    <div class="notice-head">
+      <h1>Q&amp;A</h1>
+      <a class="write-btn" id="writeBtn" href="qna-write.html" hidden>글쓰기</a>
+    </div>
+    <ul class="notice-list" id="noticeList"></ul>
+    <p class="notice-status" id="noticeStatus" aria-live="polite">불러오는 중...</p>
+    <button type="button" class="more-btn" id="moreBtn" hidden>다음 페이지</button>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const authLink = document.getElementById("authLink");
+    const listEl = document.getElementById("noticeList");
+    const statusEl = document.getElementById("noticeStatus");
+
+    authLink.addEventListener("click", async (e) => {
+      if (authLink.dataset.loggedIn !== "true") return; // 기본 동작: login.html로 이동
+      e.preventDefault();
+      try {
+        await supabaseClient.auth.signOut();
+      } catch (err) {
+        // 로그아웃 요청이 실패해도 이동은 진행한다
+      }
+      location.href = "login.html";
+    });
+
+    // 로그인 상태: 테마 적용, 메뉴 변경, 글쓰기 버튼 표시
+    (async () => {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        updateTheme(data && data.session);
+        if (data && data.session) {
+          authLink.textContent = "로그아웃";
+          authLink.dataset.loggedIn = "true";
+          document.getElementById("myPageLink").hidden = false;
+          document.getElementById("writeBtn").hidden = false;
+        }
+      } catch (err) {
+        // 확인 실패 시 비로그인 상태로 둔다
+      }
+    })();
+
+    function formatDate(iso) {
+      const d = new Date(iso);
+      if (isNaN(d)) return "-";
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" +
+             String(d.getDate()).padStart(2, "0");
+    }
+
+    // 등록된 지 24시간이 안 지났으면 true (날짜를 읽을 수 없거나 미래 시각이면 false)
+    function isNew(iso) {
+      const t = new Date(iso).getTime();
+      if (isNaN(t)) return false;
+      const age = Date.now() - t;
+      return age >= 0 && age < 24 * 60 * 60 * 1000;
+    }
+
+    // 게시글 목록: 한 번에 5개씩 서버에서 가져와 기존 목록 아래에 이어 붙인다.
+    const PAGE_SIZE = 5;
+    let loadedCount = 0;   // 지금까지 화면에 붙인 글 개수 (다음 요청의 시작 위치)
+    let requestId = 0;
+    let loading = false;
+    const moreBtn = document.getElementById("moreBtn");
+
+    function appendItems(items) {
+      items.forEach((n) => {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = "qna-detail.html?id=" + encodeURIComponent(n.id);
+        const titleWrap = document.createElement("span");
+        titleWrap.className = "notice-title-wrap";
+        const titleEl = document.createElement("span");
+        titleEl.className = "notice-title";
+        titleEl.textContent = n.title;
+        titleWrap.appendChild(titleEl);
+        if (n.status === "답변대기" || n.status === "답변완료") {
+          const statusBadge = document.createElement("span");
+          statusBadge.className = "status-badge" + (n.status === "답변완료" ? " done" : "");
+          statusBadge.textContent = n.status;
+          titleWrap.appendChild(statusBadge);
+        }
+        if (isNew(n.created_at)) {
+          const badge = document.createElement("span");
+          badge.className = "new-badge";
+          badge.textContent = "NEW";
+          titleWrap.appendChild(badge);
+        }
+        const metaEl = document.createElement("span");
+        metaEl.className = "notice-meta";
+        metaEl.textContent = formatDate(n.created_at);
+        a.append(titleWrap, metaEl);
+        li.appendChild(a);
+        listEl.appendChild(li);
+      });
+    }
+
+    // reset=true: 처음부터 다시 (목록을 새로 불러올 때), false: 다음 5개를 이어서
+    async function loadPosts(reset) {
+      const myRequest = ++requestId;
+      loading = true;
+      moreBtn.disabled = true;
+      if (reset) {
+        loadedCount = 0;
+        listEl.replaceChildren();
+        moreBtn.hidden = true;
+        statusEl.textContent = "불러오는 중...";
+        statusEl.classList.remove("error");
+        statusEl.hidden = false;
+      }
+      try {
+        let query = supabaseClient
+          .from("qna")
+          .select("id, title, created_at, status")
+          .order("created_at", { ascending: false }) // 항상 최신순
+          .order("id", { ascending: false }); // 같은 시각이어도 순서가 흔들리지 않게
+        // 6개를 요청해서 "더 있는지"를 알아낸다 (실제로 보여주는 건 5개)
+        const { data, error } = await query.range(loadedCount, loadedCount + PAGE_SIZE);
+        if (myRequest !== requestId) return; // 그 사이 다시 요청했다면 이 결과는 버린다
+        if (error) throw error;
+
+        const rows = data || [];
+        const hasMore = rows.length > PAGE_SIZE;
+        const items = rows.slice(0, PAGE_SIZE);
+        if (items.length === 0 && loadedCount === 0) {
+          statusEl.textContent = "등록된 글이 없습니다";
+          statusEl.hidden = false;
+        } else {
+          statusEl.hidden = true;
+        }
+        appendItems(items);
+        loadedCount += items.length;
+        moreBtn.hidden = !hasMore;
+      } catch (err) {
+        if (myRequest !== requestId) return;
+        if (reset) {
+          statusEl.textContent = "Q&A를 불러오지 못했어요: " + err.message;
+          statusEl.classList.add("error");
+          statusEl.hidden = false;
+        } else {
+          alertMore("다음 글을 불러오지 못했어요: " + err.message);
+          moreBtn.hidden = false;
+        }
+      } finally {
+        if (myRequest === requestId) {
+          loading = false;
+          moreBtn.disabled = false;
+        }
+      }
+    }
+
+    // 더 보기 실패 시 목록 아래 상태 문구로 알린다
+    function alertMore(message) {
+      statusEl.textContent = message;
+      statusEl.classList.add("error");
+      statusEl.hidden = false;
+    }
+
+    moreBtn.addEventListener("click", () => {
+      if (loading) return;
+      statusEl.hidden = true;
+      loadPosts(false);
+    });
+
+    loadPosts(true);
+  </script>
+</body>
+</html>

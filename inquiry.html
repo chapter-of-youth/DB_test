@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <script src="theme.js"></script>
+  <script src="admin.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>문의하기</title>
+</head>
+<body class="page-notice-write">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="index.html">홈</a>
+      <a href="notice.html">공지사항</a>
+      <a href="board.html">자유게시판</a>
+      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
+      <a href="login.html" id="authLink">로그인</a>
+    </nav>
+  </header>
+  <main>
+    <h1>문의하기</h1>
+    <!-- novalidate: 브라우저 기본 말풍선 대신 아래 오류 문구를 보여준다 -->
+    <form class="write-card" id="inquiryForm" novalidate>
+      <div>
+        <label for="name">이름</label>
+        <input type="text" id="name" required maxlength="50" autocomplete="name">
+      </div>
+      <div>
+        <label for="contact">연락처</label>
+        <input type="text" id="contact" maxlength="100" placeholder="전화번호 또는 이메일">
+      </div>
+      <div>
+        <label for="content">문의 내용</label>
+        <textarea id="content" rows="8" required></textarea>
+      </div>
+      <button type="submit" id="submitBtn">제출</button>
+      <p id="result" aria-live="polite"></p>
+    </form>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const authLink = document.getElementById("authLink");
+    const form = document.getElementById("inquiryForm");
+    const nameInput = document.getElementById("name");
+    const contactInput = document.getElementById("contact");
+    const contentInput = document.getElementById("content");
+    const resultEl = document.getElementById("result");
+    const submitBtn = document.getElementById("submitBtn");
+
+    authLink.addEventListener("click", async (e) => {
+      if (authLink.dataset.loggedIn !== "true") return; // 기본 동작: login.html로 이동
+      e.preventDefault();
+      try {
+        await supabaseClient.auth.signOut();
+      } catch (err) {
+        // 로그아웃 요청이 실패해도 이동은 진행한다
+      }
+      location.href = "login.html";
+    });
+
+    // 로그인 상태면 테마와 메뉴만 바꾼다 (비로그인도 이 화면을 그대로 쓴다)
+    (async () => {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        updateTheme(data && data.session);
+        if (data && data.session) {
+          authLink.textContent = "로그아웃";
+          authLink.dataset.loggedIn = "true";
+          document.getElementById("myPageLink").hidden = false;
+        }
+      } catch (err) {
+        // 확인 실패 시 비로그인 상태로 둔다
+      }
+    })();
+
+    function showResult(message, ok) {
+      resultEl.textContent = message;
+      resultEl.classList.toggle("success", !!ok);
+    }
+
+    // 저장 중에는 버튼을 잠그고, 입력칸도 고칠 수 없게 한다 (저장 후 비울 때 새로 친 글이 사라지지 않게)
+    function setSaving(saving) {
+      submitBtn.disabled = saving;
+      [nameInput, contactInput, contentInput].forEach((el) => { el.readOnly = saving; });
+    }
+
+    // 접수번호: Q-오늘날짜(YYYYMMDD)-랜덤 숫자 4자리 (날짜는 이 브라우저의 현지 시각 기준)
+    function makeReceiptNo() {
+      const d = new Date();
+      const date = d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") +
+                   String(d.getDate()).padStart(2, "0");
+      const random = String(Math.floor(Math.random() * 10000)).padStart(4, "0");
+      return "Q-" + date + "-" + random;
+    }
+
+    // 결과 페이지에서 "뒤로 가기"로 돌아오면 잠긴 상태가 남아 있을 수 있어 다시 풀어준다
+    window.addEventListener("pageshow", (e) => {
+      if (!e.persisted) return;
+      setSaving(false);
+      showResult("", true);
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (submitBtn.disabled) return; // 저장 중 중복 제출 방지
+
+      const name = nameInput.value.trim();
+      const contact = contactInput.value.trim();
+      const content = contentInput.value.trim();
+      if (!name || !content) {
+        showResult("내용을 입력해주세요", false);
+        (name ? contentInput : nameInput).focus();
+        return;
+      }
+
+      setSaving(true);
+      showResult("제출 중...", true);
+      try {
+        const receiptNo = makeReceiptNo();
+        // .select()를 붙이지 않는다: 이 테이블은 관리자만 읽을 수 있어, 결과를 돌려받으려 하면 저장까지 실패한다
+        const { error } = await supabaseClient
+          .from("inquiries")
+          .insert({ name: name, contact: contact, message: content, receipt_no: receiptNo });
+        if (error) throw error;
+        form.reset();
+        try {
+          // 이름이 주소창과 방문 기록에 남지 않도록 주소 대신 sessionStorage로 넘긴다
+          sessionStorage.setItem("inquiryReceipt", JSON.stringify({ name: name, receiptNo: receiptNo }));
+        } catch (storageErr) {
+          // 저장소를 쓸 수 없으면 이동하지 않고 여기서 알려준다 (문의는 이미 저장되었다)
+          showResult(name + "님, 문의가 접수되었습니다. 접수번호: " + receiptNo, true);
+          setSaving(false);
+          return;
+        }
+        location.href = "inquiry-result.html"; // 이동하는 동안 버튼은 계속 잠가 둔다
+        return;
+      } catch (err) {
+        showResult("제출에 실패했어요: " + err.message, false);
+      }
+      setSaving(false);
+    });
+  </script>
+</body>
+</html>

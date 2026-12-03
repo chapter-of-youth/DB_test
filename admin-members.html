@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <!-- 관리자 확인이 끝나기 전에는 내용을 전혀 보여주지 않는다 -->
+  <style id="hideUntilChecked">html { visibility: hidden; }</style>
+  <script src="theme.js"></script>
+  <script src="grade.js"></script>
+  <script src="admin.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>회원 명단</title>
+</head>
+<!-- 표 모양은 문의 관리 화면의 스타일을 함께 쓴다 -->
+<body class="page-admin-inquiries page-admin-members">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="index.html">홈</a>
+      <a href="notice.html">공지사항</a>
+      <a href="board.html">자유게시판</a>
+      <a href="mypage.html">마이페이지</a>
+    </nav>
+  </header>
+  <main>
+    <h1>회원 명단</h1>
+    <p class="member-total" id="memberTotal" hidden></p>
+    <p class="table-status error" id="actionStatus" role="alert" hidden></p>
+    <div class="table-wrap">
+      <table class="inquiry-table">
+        <thead>
+          <tr>
+            <th scope="col">이메일</th>
+            <th scope="col">닉네임</th>
+            <th scope="col">등급</th>
+            <th scope="col">가입일</th>
+          </tr>
+        </thead>
+        <tbody id="memberRows"></tbody>
+      </table>
+    </div>
+    <p class="table-status" id="memberStatus" aria-live="polite">불러오는 중...</p>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const totalEl = document.getElementById("memberTotal");
+    const rowsEl = document.getElementById("memberRows");
+    const statusEl = document.getElementById("memberStatus");
+    const actionStatusEl = document.getElementById("actionStatus");
+    const GRADES = ["일반", "우수"];
+
+    function formatDate(iso) {
+      const d = new Date(iso);
+      if (isNaN(d)) return "-";
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" +
+             String(d.getDate()).padStart(2, "0");
+    }
+
+    function showActionError(message) {
+      actionStatusEl.textContent = message;
+      actionStatusEl.hidden = !message;
+      // 아래쪽 줄에서 바꿔도 안내가 보이게 한다
+      if (message) actionStatusEl.scrollIntoView({ block: "nearest" });
+    }
+
+    // 서버는 한 번에 돌려주는 줄 수에 제한이 있어(기본 1000), 빈 결과가 올 때까지 이어서 가져온다
+    async function fetchAllMembers() {
+      const rows = [];
+      while (true) {
+        const { data, error } = await supabaseClient
+          .from("members")
+          .select("id, created_at, user_id, email, grade")
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false }) // 같은 시각이어도 순서가 흔들리지 않게
+          .range(rows.length, rows.length + 999);
+        if (error) throw error;
+        if (!data || data.length === 0) return rows;
+        rows.push(...data);
+      }
+    }
+
+    // 닉네임을 profiles에서 모아서 조회한다 (user_id → nickname)
+    // 주소가 너무 길어지지 않도록 200명씩 나눈다 (200명 이하면 요청은 한 번이다)
+    async function fetchNicknames(members) {
+      const userIds = [...new Set(members.map((m) => m.user_id).filter(Boolean))];
+      const nicknames = new Map();
+      for (let i = 0; i < userIds.length; i += 200) {
+        const { data, error } = await supabaseClient
+          .from("profiles")
+          .select("user_id, nickname")
+          .in("user_id", userIds.slice(i, i + 200));
+        if (error) throw error;
+        (data || []).forEach((p) => nicknames.set(p.user_id, p.nickname));
+      }
+      return nicknames;
+    }
+
+    // 바꾼 등급을 바로 저장한다. 저장하지 못하면 선택 상자를 원래 값으로 되돌린다
+    async function changeGrade(member, select, showNickname) {
+      const previous = member.grade;
+      const next = select.value;
+      select.disabled = true; // 저장 중 다시 바꾸지 못하게
+      showActionError("");
+      try {
+        const { data, error } = await supabaseClient
+          .from("members")
+          .update({ grade: next })
+          .eq("id", member.id)
+          .select();
+        if (error) throw error;
+        // 정책에 막히면 오류 없이 0건이 수정되므로, 실제로 바뀐 줄이 있는지 확인한다
+        if (!data || data.length === 0) {
+          select.value = previous || "";
+          showActionError("권한이 없습니다");
+        } else {
+          member.grade = next;
+          showNickname(); // 왕관도 바로 바꾼다
+        }
+      } catch (err) {
+        select.value = previous || "";
+        showActionError(String(err.message).includes("members_grade_check")
+          ? "등급은 일반, 우수 중에서 고를 수 있습니다"
+          : "등급 저장에 실패했어요: " + err.message);
+      }
+      select.disabled = false;
+    }
+
+    function makeGradeSelect(member, showNickname) {
+      const select = document.createElement("select");
+      select.className = "grade-select";
+      select.setAttribute("aria-label", (member.email || "회원") + " 등급");
+      GRADES.forEach((grade) => select.add(new Option(grade, grade)));
+      // 저장된 값이 비어 있거나 목록에 없으면, 다른 등급처럼 보이지 않게 그 값을 그대로 보여준다
+      if (!GRADES.includes(member.grade)) {
+        const current = new Option(member.grade || "-", member.grade || "");
+        current.disabled = true;
+        select.add(current, 0);
+      }
+      select.value = member.grade || "";
+      select.addEventListener("change", () => changeGrade(member, select, showNickname));
+      return select;
+    }
+
+    function makeRow(member, nicknames) {
+      const tr = document.createElement("tr");
+      const nicknameEl = document.createElement("span");
+      // 닉네임이 있는 우수 회원만 뒤에 왕관을 붙인다 (CROWN은 grade.js)
+      const showNickname = () => {
+        const nickname = nicknames.get(member.user_id);
+        nicknameEl.textContent = nickname ? nickname + (member.grade === "우수" ? CROWN : "") : "-";
+      };
+      showNickname();
+      [member.email, nicknameEl, makeGradeSelect(member, showNickname), formatDate(member.created_at)]
+        .forEach((value) => {
+          const td = document.createElement("td");
+          if (value instanceof Node) td.appendChild(value);
+          else td.textContent = value || "-";
+          tr.appendChild(td);
+        });
+      return tr;
+    }
+
+    async function loadMembers() {
+      try {
+        const members = await fetchAllMembers();
+        let nicknames = new Map();
+        try {
+          nicknames = await fetchNicknames(members);
+        } catch (err) {
+          // 닉네임 조회에 실패해도 회원 명단은 보여준다
+          showActionError("닉네임을 불러오지 못했어요: " + err.message);
+        }
+        const fragment = document.createDocumentFragment();
+        members.forEach((member) => fragment.appendChild(makeRow(member, nicknames)));
+        rowsEl.replaceChildren(fragment);
+        totalEl.textContent = "전체 회원 " + members.length + "명";
+        totalEl.hidden = false;
+        statusEl.textContent = "등록된 회원이 없습니다";
+        statusEl.hidden = members.length > 0;
+      } catch (err) {
+        statusEl.textContent = "회원 명단을 불러오지 못했어요: " + err.message;
+        statusEl.classList.add("error");
+      }
+    }
+
+    // 로그인한 관리자(admin.js)가 아니면 화면을 보여주지 않고 홈으로 보낸다
+    (async () => {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        const session = data && data.session;
+        updateTheme(session);
+        if (!session || !(await isAdmin(supabaseClient, session.user.id))) throw new Error("접근 불가");
+      } catch (err) {
+        location.replace("index.html"); // 화면은 숨겨진 채로 이동
+        return;
+      }
+      document.getElementById("hideUntilChecked").remove();
+      loadMembers();
+    })();
+  </script>
+</body>
+</html>

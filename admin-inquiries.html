@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <!-- 관리자 확인이 끝나기 전에는 내용을 전혀 보여주지 않는다 -->
+  <style id="hideUntilChecked">html { visibility: hidden; }</style>
+  <script src="theme.js"></script>
+  <script src="admin.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>문의 관리</title>
+</head>
+<body class="page-admin-inquiries">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="index.html">홈</a>
+      <a href="notice.html">공지사항</a>
+      <a href="board.html">자유게시판</a>
+      <a href="mypage.html">마이페이지</a>
+    </nav>
+  </header>
+  <main>
+    <h1>문의 관리</h1>
+    <p class="table-status error" id="actionStatus" role="alert" hidden></p>
+    <div class="table-wrap">
+      <table class="inquiry-table">
+        <thead>
+          <tr>
+            <th scope="col">접수번호</th>
+            <th scope="col">이름</th>
+            <th scope="col">연락처</th>
+            <th scope="col">문의 내용</th>
+            <th scope="col">접수일</th>
+            <th scope="col">상태</th>
+          </tr>
+        </thead>
+        <tbody id="inquiryRows"></tbody>
+      </table>
+    </div>
+    <p class="table-status" id="inquiryStatus" aria-live="polite">불러오는 중...</p>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const rowsEl = document.getElementById("inquiryRows");
+    const statusEl = document.getElementById("inquiryStatus");
+    const actionStatusEl = document.getElementById("actionStatus");
+    const WAITING = "답변대기";
+    const DONE = "답변완료";
+    let loadRequestId = 0; // 늦게 도착한 이전 조회 결과를 버리기 위한 번호
+
+    function formatDate(iso) {
+      const d = new Date(iso);
+      if (isNaN(d)) return "-";
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" +
+             String(d.getDate()).padStart(2, "0");
+    }
+
+    // 서버는 한 번에 돌려주는 줄 수에 제한이 있어(기본 1000), 빈 결과가 올 때까지 이어서 가져온다
+    async function fetchAllInquiries() {
+      const rows = [];
+      while (true) {
+        const { data, error } = await supabaseClient
+          .from("inquiries")
+          .select("id, created_at, receipt_no, name, contact, message, status")
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false }) // 같은 시각이어도 순서가 흔들리지 않게
+          .range(rows.length, rows.length + 999);
+        if (error) throw error;
+        if (!data || data.length === 0) return rows;
+        rows.push(...data);
+      }
+    }
+
+    function showActionError(message) {
+      actionStatusEl.textContent = message;
+      actionStatusEl.hidden = !message;
+      // 아래쪽 줄에서 눌러도 안내가 보이게 한다
+      if (message) actionStatusEl.scrollIntoView({ block: "nearest" });
+    }
+
+    // 상태를 바꿔 저장하고 표를 다시 불러온다
+    async function changeStatus(inquiry, nextStatus, btn) {
+      btn.disabled = true; // 저장 중 중복 클릭 방지
+      showActionError("");
+      try {
+        const { data, error } = await supabaseClient
+          .from("inquiries")
+          .update({ status: nextStatus })
+          .eq("id", inquiry.id)
+          .select();
+        if (error) throw error;
+        // 정책에 막히면 오류 없이 0건이 수정되므로, 실제로 바뀐 문의가 있는지 확인한다
+        if (!data || data.length === 0) {
+          showActionError("권한이 없습니다");
+          btn.disabled = false;
+          return;
+        }
+        await loadInquiries();
+      } catch (err) {
+        showActionError("상태 변경에 실패했어요: " + err.message);
+        btn.disabled = false;
+      }
+    }
+
+    // 비어 있는 상태는 답변대기로 보고, "답변 대기"처럼 띄어 쓴 값도 같은 상태로 본다
+    function normalizeStatus(status) {
+      return String(status || "").replace(/\s/g, "") || WAITING;
+    }
+
+    function makeRow(inquiry) {
+      const status = normalizeStatus(inquiry.status);
+      const tr = document.createElement("tr");
+      // textContent로 넣어, 문의 내용에 든 HTML이 실행되지 않게 한다
+      [inquiry.receipt_no, inquiry.name, inquiry.contact, inquiry.message, formatDate(inquiry.created_at)]
+        .forEach((value) => {
+          const td = document.createElement("td");
+          td.textContent = value || "-";
+          tr.appendChild(td);
+        });
+      tr.children[3].className = "inquiry-message";
+
+      const statusTd = document.createElement("td");
+      const label = document.createElement("span");
+      label.textContent = status;
+      statusTd.appendChild(label);
+      if (status === WAITING || status === DONE) {
+        const waiting = status === WAITING;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "status-btn";
+        btn.textContent = waiting ? "답변완료로 바꾸기" : "되돌리기";
+        btn.addEventListener("click", () => changeStatus(inquiry, waiting ? DONE : WAITING, btn));
+        statusTd.appendChild(btn);
+      }
+      tr.appendChild(statusTd);
+      return tr;
+    }
+
+    async function loadInquiries() {
+      const myRequest = ++loadRequestId;
+      try {
+        const rows = await fetchAllInquiries();
+        if (myRequest !== loadRequestId) return;
+        // 답변대기를 위로 올린다. 같은 묶음 안에서는 서버에서 받은 최신순이 그대로 유지된다
+        const rank = (row) => Number(normalizeStatus(row.status) !== WAITING);
+        rows.sort((a, b) => rank(a) - rank(b));
+        const fragment = document.createDocumentFragment();
+        rows.forEach((inquiry) => fragment.appendChild(makeRow(inquiry)));
+        rowsEl.replaceChildren(fragment);
+        statusEl.textContent = "접수된 문의가 없습니다";
+        statusEl.classList.remove("error");
+        statusEl.hidden = rows.length > 0;
+      } catch (err) {
+        if (myRequest !== loadRequestId) return;
+        statusEl.textContent = "문의를 불러오지 못했어요: " + err.message;
+        statusEl.classList.add("error");
+        statusEl.hidden = false;
+      }
+    }
+
+    // 로그인한 관리자(admin.js)가 아니면 화면을 보여주지 않고 홈으로 보낸다
+    (async () => {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        const session = data && data.session;
+        updateTheme(session);
+        if (!session || !(await isAdmin(supabaseClient, session.user.id))) throw new Error("접근 불가");
+      } catch (err) {
+        location.replace("index.html"); // 화면은 숨겨진 채로 이동
+        return;
+      }
+      document.getElementById("hideUntilChecked").remove();
+      loadInquiries();
+    })();
+  </script>
+</body>
+</html>

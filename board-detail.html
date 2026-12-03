@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <script src="theme.js"></script>
+  <script src="grade.js"></script>
+  <script src="author.js"></script>
+  <script src="admin.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>자유게시판</title>
+</head>
+<body class="page-notice-detail">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="index.html">홈</a>
+      <a href="notice.html">공지사항</a>
+      <a href="board.html">자유게시판</a>
+      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
+      <a href="login.html" id="authLink">로그인</a>
+    </nav>
+  </header>
+  <main>
+    <a class="back-link" href="board.html">&larr; 목록으로</a>
+    <p class="detail-status" id="detailStatus" aria-live="polite">불러오는 중...</p>
+    <article class="detail" id="detail" hidden>
+      <h1 id="detailTitle"></h1>
+      <p class="detail-meta"><span id="detailAuthor"></span> · <span id="detailDate"></span></p>
+      <div class="detail-content" id="detailContent"></div>
+    </article>
+    <section class="comments" id="comments" aria-labelledby="commentsTitle" hidden>
+      <h2 id="commentsTitle">댓글</h2>
+      <ul class="comment-list" id="commentList"></ul>
+      <p class="comment-status" id="commentStatus" aria-live="polite">불러오는 중...</p>
+      <!-- novalidate: 브라우저 기본 말풍선 대신 아래 오류 문구를 보여준다 -->
+      <form class="comment-form" id="commentForm" novalidate hidden>
+        <label for="commentInput">댓글 쓰기</label>
+        <textarea id="commentInput" rows="3" required></textarea>
+        <button type="submit" id="commentSubmit">등록</button>
+        <p class="comment-result" id="commentResult" aria-live="polite"></p>
+      </form>
+      <p class="comment-login" id="commentLogin" hidden>댓글을 쓰려면 로그인하세요</p>
+    </section>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const authLink = document.getElementById("authLink");
+    const statusEl = document.getElementById("detailStatus");
+
+    authLink.addEventListener("click", async (e) => {
+      if (authLink.dataset.loggedIn !== "true") return; // 기본 동작: login.html로 이동
+      e.preventDefault();
+      try {
+        await supabaseClient.auth.signOut();
+      } catch (err) {
+        // 로그아웃 요청이 실패해도 이동은 진행한다
+      }
+      location.href = "login.html";
+    });
+
+    (async () => {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        updateTheme(data && data.session);
+        if (data && data.session) {
+          authLink.textContent = "로그아웃";
+          authLink.dataset.loggedIn = "true";
+          document.getElementById("myPageLink").hidden = false;
+        }
+      } catch (err) {
+        // 확인 실패 시 비로그인 상태로 둔다
+      }
+    })();
+
+    function formatDate(iso) {
+      const d = new Date(iso);
+      if (isNaN(d)) return "-";
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" +
+             String(d.getDate()).padStart(2, "0");
+    }
+
+    function showError(message) {
+      statusEl.textContent = message;
+      statusEl.classList.add("error");
+      statusEl.hidden = false;
+    }
+
+    async function deletePost(post, btn) {
+      if (!confirm("정말 삭제하시겠습니까?")) return; // 취소하면 아무 일도 하지 않는다
+      btn.disabled = true;
+      statusEl.hidden = true;
+      try {
+        const { data, error } = await supabaseClient
+          .from("board")
+          .delete()
+          .eq("id", post.id)
+          .select();
+        if (error) throw error;
+        // 정책에 막히면 오류 없이 0건이 삭제되므로, 실제로 지워진 글이 있는지 확인한다
+        if (!data || data.length === 0) {
+          showError("권한이 없습니다");
+          btn.disabled = false;
+          return;
+        }
+        location.href = "board.html";
+      } catch (err) {
+        showError("삭제에 실패했어요: " + err.message);
+        btn.disabled = false;
+      }
+    }
+
+    // 지금 보고 있는 사람: 로그인한 사용자와 관리자 여부 (비로그인이면 user는 null)
+    // 글 버튼과 댓글에서 함께 쓰며, 관리자 확인(admin.js)은 한 번만 한다
+    async function getViewer() {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        const user = data && data.session ? data.session.user : null;
+        if (!user) return { user: null, admin: false };
+        return { user: user, admin: await isAdmin(supabaseClient, user.id) };
+      } catch (err) {
+        return { user: null, admin: false }; // 로그인 확인에 실패하면 비로그인으로 본다
+      }
+    }
+
+    // 글쓴이(uuid가 user_id와 같음)이거나 관리자일 때만 "수정"·"삭제" 버튼을 만든다
+    // (그 외에는 버튼이 화면에 아예 존재하지 않는다)
+    async function showOwnerButtons(post, viewerPromise) {
+      // 관리자 확인이 끝난 뒤에야 버튼을 만든다
+      const { user, admin } = await viewerPromise;
+      if (!user) return;
+      const isAuthor = !!post.user_id && user.id === post.user_id;
+      if (!isAuthor && !admin) return;
+      const editBtn = document.createElement("a");
+      editBtn.className = "edit-btn";
+      editBtn.href = "board-edit.html?id=" + encodeURIComponent(post.id);
+      editBtn.textContent = "수정";
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.className = "delete-btn";
+      deleteBtn.textContent = "삭제";
+      deleteBtn.addEventListener("click", () => deletePost(post, deleteBtn));
+      const actions = document.createElement("div");
+      actions.className = "owner-actions";
+      actions.append(editBtn, deleteBtn);
+      document.getElementById("detail").appendChild(actions);
+    }
+
+    // ───── 댓글 ─────
+    const commentListEl = document.getElementById("commentList");
+    const commentStatusEl = document.getElementById("commentStatus");
+    const commentForm = document.getElementById("commentForm");
+    const commentInput = document.getElementById("commentInput");
+    const commentSubmit = document.getElementById("commentSubmit");
+    const commentResultEl = document.getElementById("commentResult");
+    let commentRequestId = 0;
+
+    function showCommentStatus(message, isError) {
+      commentStatusEl.textContent = message;
+      commentStatusEl.classList.toggle("error", !!isError);
+      commentStatusEl.hidden = !message;
+    }
+
+    // 삭제 버튼은 댓글 쓴 사람, 이 글을 쓴 사람, 관리자에게만 보여준다
+    // (화면 표시용이다. 실제 삭제 허용 여부는 데이터베이스 정책이 결정한다)
+    function canDeleteComment(comment, post, viewer) {
+      if (!viewer.user) return false;
+      return viewer.admin ||
+             viewer.user.id === comment.user_id ||
+             viewer.user.id === post.user_id;
+    }
+
+    // 댓글 쓴 사람들의 닉네임을 profiles에서 한 번에 조회한다 (user_id → nickname)
+    // 조회에 실패해도 댓글은 보여줄 수 있도록 빈 결과를 돌려준다 (author_name이 대신 쓰인다)
+    async function loadNicknames(comments) {
+      const userIds = [...new Set(comments.map((c) => c.user_id).filter(Boolean))];
+      if (userIds.length === 0) return new Map();
+      try {
+        const { data, error } = await supabaseClient
+          .from("profiles")
+          .select("user_id, nickname")
+          .in("user_id", userIds);
+        if (error) throw error;
+        return new Map((data || []).map((p) => [p.user_id, p.nickname]));
+      } catch (err) {
+        console.error(err);
+        return new Map();
+      }
+    }
+
+    // 지금 글의 댓글을 오래된 순서로 불러와 목록을 새로 그린다
+    async function loadComments(post, viewerPromise) {
+      const myRequest = ++commentRequestId;
+      try {
+        const [viewer, result] = await Promise.all([
+          viewerPromise,
+          supabaseClient
+            .from("board_comments")
+            .select("id, created_at, user_id, content, author_name")
+            .eq("board_id", post.id)
+            .order("created_at", { ascending: true })
+            .order("id", { ascending: true }) // 같은 시각이어도 순서가 흔들리지 않게
+        ]);
+        if (myRequest !== commentRequestId) return; // 더 새로운 요청이 있으면 이 결과는 버린다
+        if (result.error) throw result.error;
+
+        const comments = result.data || [];
+        const [nicknames, excellent] = await Promise.all([
+          loadNicknames(comments),
+          getExcellentUsers(supabaseClient, comments.map((c) => c.user_id)) // grade.js
+        ]);
+        if (myRequest !== commentRequestId) return;
+
+        const items = comments.map((comment) => {
+          const li = document.createElement("li");
+          const body = document.createElement("div");
+          body.className = "comment-body";
+          const textEl = document.createElement("p");
+          textEl.className = "comment-content";
+          textEl.textContent = comment.content;
+          const dateEl = document.createElement("span");
+          dateEl.className = "comment-date";
+          const writer = nicknames.get(comment.user_id) || comment.author_name || "익명";
+          dateEl.textContent = withCrown(writer, comment.user_id, excellent) + " · " + formatDate(comment.created_at);
+          body.append(textEl, dateEl);
+          li.appendChild(body);
+          if (canDeleteComment(comment, post, viewer)) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "comment-delete";
+            btn.textContent = "삭제";
+            btn.addEventListener("click", () => deleteComment(comment, btn, post, viewerPromise));
+            li.appendChild(btn);
+          }
+          return li;
+        });
+        commentListEl.replaceChildren(...items);
+        showCommentStatus(items.length === 0 ? "아직 댓글이 없습니다" : "", false);
+      } catch (err) {
+        if (myRequest !== commentRequestId) return;
+        showCommentStatus("댓글을 불러오지 못했어요: " + err.message, true);
+      }
+    }
+
+    async function deleteComment(comment, btn, post, viewerPromise) {
+      if (!confirm("댓글을 삭제하시겠습니까?")) return; // 취소하면 아무 일도 하지 않는다
+      btn.disabled = true;
+      showCommentStatus("", false);
+      try {
+        const { data, error } = await supabaseClient
+          .from("board_comments")
+          .delete()
+          .eq("id", comment.id)
+          .select();
+        if (error) throw error;
+        // 정책에 막히면 오류 없이 0건이 삭제되므로, 실제로 지워진 댓글이 있는지 확인한다
+        if (!data || data.length === 0) {
+          showCommentStatus("삭제 권한이 없습니다", true);
+          btn.disabled = false;
+          return;
+        }
+        await loadComments(post, viewerPromise); // 댓글 목록만 다시 불러온다
+      } catch (err) {
+        showCommentStatus("댓글 삭제에 실패했어요: " + err.message, true);
+        btn.disabled = false;
+      }
+    }
+
+    function showCommentResult(message, ok) {
+      commentResultEl.textContent = message;
+      commentResultEl.classList.toggle("success", !!ok);
+    }
+
+    // 댓글 영역: 로그인 여부에 따라 입력칸 또는 안내 문구를 보여주고 목록을 불러온다
+    async function initComments(post, viewerPromise) {
+      document.getElementById("comments").hidden = false;
+      commentForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (commentSubmit.disabled) return; // 저장 중 중복 등록 방지
+        const content = commentInput.value.trim();
+        if (!content) {
+          showCommentResult("댓글 내용을 입력해주세요", false);
+          commentInput.focus();
+          return;
+        }
+        commentSubmit.disabled = true;
+        showCommentResult("등록 중...", true);
+        try {
+          // user_id는 보내지 않는다 (데이터베이스가 자동으로 채운다)
+          const { error } = await supabaseClient
+            .from("board_comments")
+            .insert({
+              board_id: post.id,
+              content: content,
+              author_name: getAuthorName((await viewerPromise).user) // author.js
+            });
+          if (error) throw error;
+          commentForm.reset();
+          showCommentResult("", true);
+          await loadComments(post, viewerPromise);
+        } catch (err) {
+          showCommentResult("댓글 등록에 실패했어요: " + err.message, false);
+        }
+        commentSubmit.disabled = false;
+      });
+
+      loadComments(post, viewerPromise);
+      const viewer = await viewerPromise;
+      commentForm.hidden = !viewer.user;
+      document.getElementById("commentLogin").hidden = !!viewer.user;
+    }
+
+    (async () => {
+      const id = new URLSearchParams(location.search).get("id");
+      if (!id) {
+        showError("잘못된 주소입니다.");
+        return;
+      }
+      try {
+        const { data, error } = await supabaseClient
+          .from("board")
+          .select("id, title, content, created_at, user_id, author_name")
+          .eq("id", id)
+          .maybeSingle();
+        if (error) throw error;
+        if (!data) {
+          showError("글이 없거나 볼 수 없는 글입니다");
+          return;
+        }
+        document.title = data.title + " - 자유게시판";
+        document.getElementById("detailTitle").textContent = data.title;
+        document.getElementById("detailAuthor").textContent = data.author_name || "익명";
+        document.getElementById("detailDate").textContent = formatDate(data.created_at);
+        getExcellentUsers(supabaseClient, [data.user_id]).then((excellent) => { // grade.js
+          document.getElementById("detailAuthor").textContent =
+            withCrown(data.author_name || "익명", data.user_id, excellent);
+        });
+        document.getElementById("detailContent").textContent = data.content;
+        statusEl.hidden = true;
+        document.getElementById("detail").hidden = false;
+        const viewerPromise = getViewer();
+        showOwnerButtons(data, viewerPromise);
+        initComments(data, viewerPromise);
+      } catch (err) {
+        console.error(err); // 원인은 개발자 도구 콘솔에서 확인한다
+        showError("글이 없거나 볼 수 없는 글입니다");
+      }
+    })();
+  </script>
+</body>
+</html>

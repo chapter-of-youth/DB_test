@@ -135,18 +135,148 @@ a {
   border-radius: 14px;
 }
 
+/* 홈: hero 영역 */
+.page-home .hero {
+  width: 100%; /* 화면 가로 전체 (세로 스크롤바가 있어도 가로 스크롤이 생기지 않도록 100vw 대신 100%) */
+  padding: 80px 24px;
+  text-align: center;
+  color: var(--on-main);
+  background: var(--blue-900);
+}
+
 .page-home h1 {
   margin: 0 0 12px;
   font-size: 40px;
   font-weight: 800;
   letter-spacing: -0.03em;
-  color: var(--heading);
+  color: var(--on-main);
 }
 
 .page-home .lead {
   margin: 0;
   font-size: 18px;
+  color: var(--on-main);
+  opacity: 0.85;
+}
+
+.page-home .hero-actions {
+  display: flex;
+  flex-wrap: wrap; /* 좁은 화면에서는 버튼이 아래로 내려간다 */
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.page-home .hero-cta {
+  display: inline-block;
+  padding: 12px 24px;
+  font-weight: 700;
+  color: var(--blue-900);
+  background: var(--on-main);
+  border-radius: 10px;
+  text-decoration: none;
+}
+
+.page-home .hero-cta:hover {
+  opacity: 0.9;
+}
+
+/* 홈: 최근 공지사항 */
+.page-home .recent-notices {
+  margin-top: 8px;
+}
+
+.page-home .recent-notices h2 {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--heading);
+}
+
+.page-home .recent-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-home .recent-list:empty {
+  display: none;
+}
+
+.page-home .recent-list a {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  height: 100%;
+  min-height: 120px;
+  padding: 20px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(11, 61, 145, 0.08);
+  text-decoration: none;
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+.page-home .recent-list a:hover {
+  transform: translateY(-2px);
+  border-color: var(--blue-600);
+}
+
+.page-home .card-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+/* 사진이 없을 때: 로고 마크를 가운데에 */
+.page-home .card-thumb-logo {
+  display: grid;
+  place-items: center;
+  background: var(--blue-50);
+  border: 1px solid var(--border);
+}
+
+.page-home .card-thumb-mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--blue-700);
+  color: var(--on-main);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.page-home .card-title {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.page-home .card-date {
+  font-size: 13px;
   color: var(--muted);
+}
+
+.page-home .recent-status {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+.page-home .recent-status.error {
+  color: var(--danger);
 }
 
 /* ==========================================================
@@ -268,6 +398,40 @@ a {
   color: var(--danger);
 }
 
+.page-mypage .nickname-form {
+  display: flex;
+  gap: 8px;
+}
+
+.page-mypage .nickname-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: text;
+}
+
+.page-mypage .nickname-form button {
+  flex: none;
+  padding: 9px 18px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--on-main);
+  background: var(--blue-700);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.page-mypage .nickname-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .page-mypage .logout-btn {
   width: 100%;
   margin-top: 20px;
@@ -283,6 +447,794 @@ a {
 
 .page-mypage .logout-btn:hover {
   background: var(--blue-50);
+}
+
+/* ==========================================================
+   공지사항 목록 (notice.html)  — body.page-notice
+   ========================================================== */
+.page-notice main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 56px 16px;
+}
+
+.page-notice .notice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.page-notice h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--heading);
+}
+
+.page-notice .write-btn {
+  padding: 9px 18px;
+  font-weight: 700;
+  color: var(--on-main);
+  background: var(--blue-700);
+  border-radius: 10px;
+  text-decoration: none;
+}
+
+.page-notice .write-btn:hover {
+  background: var(--blue-600);
+}
+
+/* 자유게시판 검색창 (board.html) */
+.page-notice .search-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.page-notice .search-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.page-notice .search-form button {
+  flex: none;
+  padding: 9px 18px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--on-main);
+  background: var(--blue-700);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.page-notice .search-form button:hover {
+  background: var(--blue-600);
+}
+
+.page-notice .notice-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.page-notice .notice-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-notice .mine-btn {
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--link);
+  background: transparent;
+  border: 1px solid var(--blue-700);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.page-notice .mine-btn:hover {
+  background: var(--blue-50);
+}
+
+.page-notice .mine-btn[aria-pressed="true"] {
+  color: var(--on-main);
+  background: var(--blue-700);
+}
+
+.page-notice .mine-btn[hidden] {
+  display: none;
+}
+
+.page-notice .notice-tabs,
+.page-notice .notice-sort {
+  display: flex;
+  gap: 8px;
+}
+
+.page-notice .notice-sort button {
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.page-notice .notice-sort button:hover {
+  color: var(--link);
+}
+
+.page-notice .notice-sort button[aria-pressed="true"] {
+  color: var(--link);
+  background: var(--blue-50);
+}
+
+.page-notice .notice-tabs button {
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.page-notice .notice-tabs button:hover {
+  color: var(--link);
+  border-color: var(--blue-600);
+}
+
+.page-notice .notice-tabs button[aria-selected="true"] {
+  color: var(--on-main);
+  background: var(--blue-700);
+  border-color: var(--blue-700);
+}
+
+.page-notice .notice-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-notice .notice-list:empty {
+  display: none;
+}
+
+.page-notice .notice-list li {
+  border-bottom: 1px solid var(--border);
+}
+
+.page-notice .notice-list li:last-child {
+  border-bottom: 0;
+}
+
+.page-notice .notice-list a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.page-notice .notice-title-wrap {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+}
+
+.page-notice .notice-title {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.page-notice .notice-thumb {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+/* 24시간 안에 등록된 글 표시 (라이트/다크 모두에서 눈에 띄는 고정색) */
+.page-notice .new-badge {
+  flex: none;
+  padding: 1px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: #e8590c;
+  border-radius: 999px;
+}
+
+/* 답변 상태 배지 (qna.html): 답변대기는 회색 테두리, 답변완료는 메인 컬러 */
+.page-notice .status-badge {
+  flex: none;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.page-notice .status-badge.done {
+  color: var(--on-main);
+  background: var(--blue-700);
+  border-color: var(--blue-700);
+}
+
+.page-notice .notice-meta {
+  flex: none;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.page-notice .notice-list a:hover {
+  background: var(--blue-50);
+  color: var(--link);
+}
+
+.page-notice .more-btn {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--link);
+  background: var(--surface);
+  border: 1px solid var(--blue-700);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.page-notice .more-btn:hover:not(:disabled) {
+  background: var(--blue-50);
+}
+
+.page-notice .more-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.page-notice .more-btn[hidden] {
+  display: none;
+}
+
+.page-notice .notice-status {
+  margin: 14px 0 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+.page-notice .notice-status.error {
+  color: var(--danger);
+}
+
+/* ==========================================================
+   공지사항 상세 (notice-detail.html)  — body.page-notice-detail
+   ========================================================== */
+.page-notice-detail main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 56px 16px;
+}
+
+.page-notice-detail .back-link {
+  display: inline-block;
+  margin-bottom: 20px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.page-notice-detail .back-link:hover {
+  text-decoration: underline;
+}
+
+.page-notice-detail h1 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--heading);
+  overflow-wrap: anywhere;
+}
+
+.page-notice-detail .detail-meta {
+  margin: 0;
+  padding-bottom: 16px;
+  font-size: 14px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.page-notice-detail .detail-content {
+  padding-top: 20px;
+  white-space: pre-wrap; /* 줄바꿈 유지 */
+  overflow-wrap: anywhere;
+}
+
+/* 본인 글에만 생기는 "수정"·"삭제" 버튼 */
+.page-notice-detail .owner-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.page-notice-detail .delete-btn {
+  padding: 9px 18px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--danger);
+  background: var(--surface);
+  border: 1px solid var(--danger);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.page-notice-detail .delete-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.page-notice-detail .edit-btn {
+  padding: 9px 18px;
+  font-weight: 700;
+  color: var(--on-main);
+  background: var(--blue-700);
+  border-radius: 10px;
+  text-decoration: none;
+}
+
+.page-notice-detail .edit-btn:hover {
+  background: var(--blue-600);
+}
+
+.page-notice-detail .detail-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.page-notice-detail .nav-btn {
+  padding: 10px 18px;
+  font-weight: 700;
+  color: var(--link);
+  background: var(--surface);
+  border: 1px solid var(--blue-700);
+  border-radius: 10px;
+  text-decoration: none;
+}
+
+.page-notice-detail .nav-btn:hover {
+  background: var(--blue-50);
+}
+
+/* 이전/다음 글이 없을 때: 흐리게, 클릭해도 반응 없음 */
+.page-notice-detail .nav-btn[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.page-notice-detail .detail-status {
+  margin: 14px 0 0;
+  color: var(--muted);
+}
+
+.page-notice-detail .detail-status.error {
+  color: var(--danger);
+}
+
+/* 댓글 (board-detail.html) */
+.page-notice-detail .comments {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.page-notice-detail .comments h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--heading);
+}
+
+.page-notice-detail .comment-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-notice-detail .comment-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.page-notice-detail .comment-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.page-notice-detail .comment-content {
+  margin: 0;
+  white-space: pre-wrap; /* 줄바꿈 유지 */
+  overflow-wrap: anywhere;
+}
+
+.page-notice-detail .comment-date {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.page-notice-detail .comment-delete {
+  flex: none;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--danger);
+  background: var(--surface);
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.page-notice-detail .comment-status,
+.page-notice-detail .comment-login {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.page-notice-detail .comment-status.error {
+  color: var(--danger);
+}
+
+.page-notice-detail .comment-form {
+  margin-top: 20px;
+}
+
+.page-notice-detail .comment-form label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.page-notice-detail .comment-form textarea {
+  display: block;
+  width: 100%;
+  padding: 11px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  resize: vertical;
+}
+
+.page-notice-detail .comment-form textarea:focus {
+  outline: 2px solid var(--blue-600);
+  outline-offset: 0;
+  border-color: var(--blue-600);
+}
+
+.page-notice-detail .comment-form button {
+  display: block;
+  margin: 8px 0 0 auto;
+  padding: 9px 18px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--on-main);
+  background: var(--blue-700);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.page-notice-detail .comment-form button:hover {
+  background: var(--blue-600);
+}
+
+.page-notice-detail .comment-form button:disabled,
+.page-notice-detail .comment-delete:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.page-notice-detail .comment-result {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--danger);
+}
+
+.page-notice-detail .comment-result.success {
+  color: var(--link);
+}
+
+/* 별점 (review.html, review-detail.html) */
+.page-notice .stars,
+.page-notice-detail .stars {
+  flex: none;
+  color: #e8920c;
+  letter-spacing: 0.05em;
+}
+
+/* ==========================================================
+   공지사항 작성 (notice-write.html)  — body.page-notice-write
+   ========================================================== */
+.page-notice-write main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 56px 16px;
+}
+
+.page-notice-write h1 {
+  margin: 0 0 20px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--heading);
+}
+
+.page-notice-write .write-card {
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(11, 61, 145, 0.08);
+}
+
+.page-notice-write .write-card > div {
+  margin-bottom: 16px;
+}
+
+.page-notice-write label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.page-notice-write input,
+.page-notice-write select,
+.page-notice-write textarea {
+  width: 100%;
+  padding: 11px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.page-notice-write textarea {
+  resize: vertical;
+}
+
+/* "공지로 등록" 체크박스 (board-write.html) */
+.page-notice-write .check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.page-notice-write .check-label input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--blue-700);
+  cursor: pointer;
+}
+
+.page-notice-write input:focus,
+.page-notice-write select:focus,
+.page-notice-write textarea:focus {
+  outline: 2px solid var(--blue-600);
+  outline-offset: 0;
+  border-color: var(--blue-600);
+}
+
+.page-notice-write input[type="file"] {
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.page-notice-write .upload-status {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: var(--link);
+}
+
+.page-notice-write .upload-status[hidden] {
+  display: none;
+}
+
+.page-notice-write button[type="submit"] {
+  width: 100%;
+  padding: 12px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--on-main);
+  background: var(--blue-700);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.page-notice-write button[type="submit"]:hover {
+  background: var(--blue-600);
+}
+
+.page-notice-write button[type="submit"]:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.page-notice-write #result {
+  min-height: 1.6em;
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: var(--danger);
+}
+
+.page-notice-write #result.success {
+  color: var(--link);
+}
+
+/* ==========================================================
+   문의 관리 (admin-inquiries.html)  — body.page-admin-inquiries
+   ========================================================== */
+.page-admin-inquiries main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 56px 16px;
+}
+
+.page-admin-inquiries h1 {
+  margin: 0 0 20px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--heading);
+}
+
+/* 좁은 화면에서는 표만 가로로 스크롤한다 */
+.page-admin-inquiries .table-wrap {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.page-admin-inquiries .inquiry-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.page-admin-inquiries .inquiry-table th,
+.page-admin-inquiries .inquiry-table td {
+  padding: 12px 14px;
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.page-admin-inquiries .inquiry-table th {
+  color: var(--link);
+  background: var(--blue-50);
+}
+
+.page-admin-inquiries .inquiry-table td {
+  border-top: 1px solid var(--border);
+}
+
+/* 문의 내용은 줄바꿈을 살리고 여러 줄로 보여준다 */
+.page-admin-inquiries .inquiry-table td.inquiry-message {
+  width: 100%;
+  min-width: 240px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.page-admin-inquiries .status-btn {
+  display: block;
+  margin-top: 6px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--link);
+  background: transparent;
+  border: 1px solid var(--blue-700);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.page-admin-inquiries .status-btn:hover:not(:disabled) {
+  background: var(--blue-50);
+}
+
+.page-admin-inquiries .status-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* 회원 명단 (admin-members.html) */
+.page-admin-members .member-total {
+  margin: 0 0 14px;
+  font-weight: 700;
+}
+
+.page-admin-members .grade-select {
+  padding: 6px 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.page-admin-members .grade-select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.page-admin-inquiries .table-status {
+  margin: 14px 0 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+.page-admin-inquiries .table-status.error {
+  color: var(--danger);
+}
+
+.page-admin-inquiries .table-status[hidden] {
+  display: none;
 }
 
 /* ==========================================================
@@ -389,4 +1341,56 @@ a {
 
 .page-login .toggle a {
   font-weight: 600;
+}
+
+/* ==========================================================
+   반응형: 좁은 화면 (600px 이하)
+   ========================================================== */
+/* 긴 작성자 이름이 화면 밖으로 밀려나지 않게 */
+.page-notice-detail .detail-meta,
+.page-notice-detail .comment-date {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  /* 헤더: 메뉴가 세로 글자로 찌그러지지 않고 다음 줄로 내려간다 */
+  .site-header {
+    flex-wrap: wrap;
+    gap: 8px;
+    height: auto;
+    min-height: 64px;
+    padding: 12px 16px;
+  }
+
+  .logo,
+  .site-nav a {
+    white-space: nowrap;
+  }
+
+  .header-right,
+  .site-nav {
+    flex-wrap: wrap;
+  }
+
+  .site-nav a {
+    padding: 6px 10px;
+  }
+
+  /* 목록: 제목 아래 줄에 작성자·작성일을 둔다 */
+  .page-notice .notice-list a {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 14px 8px;
+  }
+
+  .page-notice .notice-title-wrap {
+    flex: none;
+    align-self: stretch;
+  }
+
+  .page-notice .notice-meta {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
 }

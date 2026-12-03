@@ -11,6 +11,8 @@
   <!-- 로그인 확인이 끝나기 전에는 내용을 전혀 보여주지 않는다 -->
   <style id="hideUntilChecked">html { visibility: hidden; }</style>
   <script src="theme.js"></script>
+  <script src="grade.js"></script>
+  <script src="admin.js"></script>
   <link rel="stylesheet" href="style.css">
   <title>마이페이지</title>
 </head>
@@ -28,6 +30,10 @@
       <div class="profile-item">
         <span class="profile-label">이름</span>
         <p class="profile-name" id="profileName"></p>
+      </div>
+      <div class="profile-item">
+        <span class="profile-label">등급</span>
+        <p class="profile-meta" id="profileGrade" aria-live="polite">불러오는 중...</p>
       </div>
       <div class="profile-item">
         <span class="profile-label">이메일</span>
@@ -49,6 +55,15 @@
         <span class="profile-label">가입일</span>
         <p class="profile-meta" id="profileJoined"></p>
       </div>
+    </section>
+    <section class="settings-card">
+      <h2>닉네임 설정</h2>
+      <!-- novalidate: 브라우저 기본 말풍선 대신 아래 오류 문구를 보여준다 -->
+      <form class="nickname-form" id="nicknameForm" novalidate>
+        <input type="text" id="nicknameInput" aria-label="닉네임" placeholder="닉네임 (2~20자)" autocomplete="off" disabled>
+        <button type="submit" id="nicknameSave" disabled>저장</button>
+      </form>
+      <p class="setting-status" id="nicknameStatus" aria-live="polite"></p>
     </section>
     <section class="settings-card">
       <h2>화면 설정</h2>
@@ -131,6 +146,77 @@
       savePref({ use_favorite_color: useColorEl.checked });
     });
 
+    // ----- 닉네임 설정 (profiles 테이블) -----
+    const nicknameForm = document.getElementById("nicknameForm");
+    const nicknameInput = document.getElementById("nicknameInput");
+    const nicknameSave = document.getElementById("nicknameSave");
+    const nicknameStatusEl = document.getElementById("nicknameStatus");
+    let currentUserId = null;
+
+    function setNicknameStatus(message, isError) {
+      nicknameStatusEl.textContent = message;
+      nicknameStatusEl.classList.toggle("error", !!isError);
+    }
+
+    // 불러오는 동안에는 입력칸을 잠가, 입력하던 글자가 덮어써지지 않게 한다
+    async function loadNickname() {
+      try {
+        const { data, error } = await supabaseClient
+          .from("profiles")
+          .select("nickname")
+          .eq("user_id", currentUserId)
+          .maybeSingle();
+        if (error) throw error;
+        nicknameInput.value = (data && data.nickname) || "";
+      } catch (err) {
+        setNicknameStatus("닉네임을 불러오지 못했어요: " + err.message, true);
+      }
+      nicknameInput.disabled = false;
+      nicknameSave.disabled = false;
+    }
+
+    nicknameForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUserId || nicknameSave.disabled) return;
+
+      const nickname = nicknameInput.value.trim();
+      const length = [...nickname].length; // 이모지도 한 글자로 센다
+      if (length < 2 || length > 20) {
+        setNicknameStatus("닉네임은 2~20자로 입력해주세요", true);
+        nicknameInput.focus();
+        return;
+      }
+
+      nicknameSave.disabled = true;
+      setNicknameStatus("저장 중...");
+      try {
+        // user_id가 같은 줄이 있으면 고치고, 없으면 새로 만든다
+        const { error } = await supabaseClient
+          .from("profiles")
+          .upsert({ user_id: currentUserId, nickname: nickname }, { onConflict: "user_id" });
+        if (error) throw error;
+        nicknameInput.value = nickname;
+        setNicknameStatus("저장했어요");
+      } catch (err) {
+        const duplicated = String(err.message).includes("profiles_nickname_key");
+        setNicknameStatus(duplicated ? "이미 사용 중인 닉네임입니다" : "실패했어요: " + err.message, true);
+      }
+      nicknameSave.disabled = false;
+    });
+
+    // ----- 내 등급 (데이터베이스 함수 my_grade, member-my-grade.sql) -----
+    async function loadGrade() {
+      const gradeEl = document.getElementById("profileGrade");
+      try {
+        const { data, error } = await supabaseClient.rpc("my_grade");
+        if (error) throw error;
+        gradeEl.textContent = data || "-"; // 회원 명단에 없으면 "-"
+      } catch (err) {
+        console.warn("등급 조회 실패:", err.message);
+        gradeEl.textContent = "등급을 불러오지 못했어요";
+      }
+    }
+
     (async () => {
       let user = null;
       try {
@@ -164,6 +250,13 @@
       }
       document.getElementById("profileJoined").textContent = formatDate(user.created_at);
       document.getElementById("hideUntilChecked").remove();
+      currentUserId = user.id;
+      loadNickname();
+      loadGrade();
+      getExcellentUsers(supabaseClient, [user.id]).then((excellent) => { // grade.js
+        document.getElementById("profileName").textContent =
+          withCrown(meta.name || "이름 없음", user.id, excellent);
+      });
     })();
 
     document.getElementById("logoutBtn").addEventListener("click", async () => {

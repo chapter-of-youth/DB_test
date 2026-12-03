@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <script src="theme.js"></script>
+  <script src="admin.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>문의 접수 결과</title>
+</head>
+<body class="page-notice-write">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="index.html">홈</a>
+      <a href="notice.html">공지사항</a>
+      <a href="board.html">자유게시판</a>
+      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
+      <a href="login.html" id="authLink">로그인</a>
+    </nav>
+  </header>
+  <main>
+    <h1>문의 접수 결과</h1>
+    <div class="write-card">
+      <p id="receiptMessage"></p>
+      <p><a href="inquiry.html">새 문의 작성</a> · <a href="index.html">홈으로</a></p>
+    </div>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const authLink = document.getElementById("authLink");
+
+    authLink.addEventListener("click", async (e) => {
+      if (authLink.dataset.loggedIn !== "true") return; // 기본 동작: login.html로 이동
+      e.preventDefault();
+      try {
+        await supabaseClient.auth.signOut();
+      } catch (err) {
+        // 로그아웃 요청이 실패해도 이동은 진행한다
+      }
+      location.href = "login.html";
+    });
+
+    // 로그인 상태면 테마와 메뉴만 바꾼다
+    (async () => {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        updateTheme(data && data.session);
+        if (data && data.session) {
+          authLink.textContent = "로그아웃";
+          authLink.dataset.loggedIn = "true";
+          document.getElementById("myPageLink").hidden = false;
+        }
+      } catch (err) {
+        // 확인 실패 시 비로그인 상태로 둔다
+      }
+    })();
+
+    // inquiry.html이 넘겨준 이름과 접수번호를 보여준다 (이 탭을 닫으면 사라진다)
+    (() => {
+      let receipt = null;
+      try {
+        receipt = JSON.parse(sessionStorage.getItem("inquiryReceipt"));
+      } catch (err) {
+        receipt = null;
+      }
+      document.getElementById("receiptMessage").textContent =
+        receipt && receipt.name && receipt.receiptNo
+          ? receipt.name + "님, 문의가 접수되었습니다. 접수번호: " + receipt.receiptNo
+          : "표시할 접수 내역이 없습니다";
+    })();
+  </script>
+</body>
+</html>

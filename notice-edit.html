@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <!-- 수정 권한 확인이 끝나기 전에는 내용을 전혀 보여주지 않는다 -->
+  <style id="hideUntilChecked">html { visibility: hidden; }</style>
+  <script src="theme.js"></script>
+  <script src="admin.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>공지사항 수정</title>
+</head>
+<body class="page-notice-write">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="index.html">홈</a>
+      <a href="notice.html">공지사항</a>
+      <a href="mypage.html">마이페이지</a>
+    </nav>
+  </header>
+  <main>
+    <h1>공지사항 수정</h1>
+    <!-- novalidate: 브라우저 기본 말풍선 대신 아래 오류 문구를 보여준다 -->
+    <form class="write-card" id="editForm" novalidate>
+      <div>
+        <label for="title">제목</label>
+        <input type="text" id="title" required maxlength="200" autocomplete="off">
+      </div>
+      <div>
+        <label for="content">내용</label>
+        <textarea id="content" rows="10" required></textarea>
+      </div>
+      <button type="submit" id="submitBtn">저장</button>
+      <p id="result" aria-live="polite"></p>
+    </form>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const form = document.getElementById("editForm");
+    const titleInput = document.getElementById("title");
+    const contentInput = document.getElementById("content");
+    const resultEl = document.getElementById("result");
+    const submitBtn = document.getElementById("submitBtn");
+    const postId = new URLSearchParams(location.search).get("id");
+    let currentUser = null; // 글 작성자이거나 관리자로 확인된 경우에만 채워진다
+    // 남의 글도 수정 화면을 열 수 있는 관리자 이메일 (notice-detail.html의 값과 같아야 한다)
+    // 실제 수정 허용 여부는 데이터베이스 정책이 결정한다
+    const ADMIN_EMAIL = "wldudrha@naver.com";
+
+    function showResult(message, ok) {
+      resultEl.textContent = message;
+      resultEl.classList.toggle("success", !!ok);
+    }
+
+    // 로그인 → 글 조회 → 작성자 또는 관리자 확인을 모두 통과해야 화면을 보여준다
+    (async () => {
+      try {
+        const { data: sessionData } = await supabaseClient.auth.getSession();
+        const session = sessionData && sessionData.session;
+        updateTheme(session);
+        if (!session || !postId) throw new Error("접근 불가");
+
+        const { data: post, error } = await supabaseClient
+          .from("notices")
+          .select("title, content, user_id")
+          .eq("id", postId)
+          .maybeSingle();
+        if (error || !post) throw new Error("접근 불가");
+        const isAuthor = !!post.user_id && post.user_id === session.user.id;
+        const isAdmin = (session.user.email || "").toLowerCase() === ADMIN_EMAIL;
+        if (!isAuthor && !isAdmin) throw new Error("접근 불가");
+
+        titleInput.value = post.title || "";
+        contentInput.value = post.content || "";
+        currentUser = session.user;
+        document.getElementById("hideUntilChecked").remove();
+      } catch (err) {
+        location.replace("notice.html"); // 화면은 숨겨진 채로 이동
+      }
+    })();
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const title = titleInput.value.trim();
+      const content = contentInput.value.trim();
+      if (!title) {
+        showResult("제목을 입력해주세요", false);
+        titleInput.focus();
+        return;
+      }
+      if (!content) {
+        showResult("내용을 입력해주세요", false);
+        contentInput.focus();
+        return;
+      }
+
+      submitBtn.disabled = true;
+      showResult("저장 중...", true);
+      try {
+        const { data, error } = await supabaseClient
+          .from("notices")
+          .update({ title: title, content: content })
+          .eq("id", postId)
+          .select("id");
+        if (error) throw error;
+        // 정책에 막히면 오류 없이 0건이 수정되므로, 실제로 바뀐 글이 있는지 확인한다
+        if (!data || data.length === 0) {
+          throw new Error("수정된 글이 없습니다. 로그인 상태와 수정 권한을 확인해주세요.");
+        }
+        showResult("저장되었습니다", true);
+        location.href = "notice-detail.html?id=" + encodeURIComponent(postId);
+        return;
+      } catch (err) {
+        showResult("저장에 실패했어요: " + err.message, false);
+      }
+      submitBtn.disabled = false;
+    });
+  </script>
+</body>
+</html>

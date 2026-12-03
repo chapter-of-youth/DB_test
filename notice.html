@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <script src="theme.js"></script>
+  <script src="grade.js"></script>
+  <script src="admin.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>공지사항</title>
+</head>
+<body class="page-notice">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="index.html">홈</a>
+      <a href="notice.html">공지사항</a>
+      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
+      <a href="login.html" id="authLink">로그인</a>
+    </nav>
+  </header>
+  <main>
+    <div class="notice-head">
+      <h1>공지사항</h1>
+      <a class="write-btn" id="writeBtn" href="notice-write.html" hidden>글쓰기</a>
+    </div>
+    <div class="notice-toolbar">
+      <div class="notice-tabs" role="tablist">
+        <button type="button" role="tab" data-category="전체" aria-selected="true">전체</button>
+        <button type="button" role="tab" data-category="공지" aria-selected="false">공지</button>
+        <button type="button" role="tab" data-category="행사" aria-selected="false">행사</button>
+        <button type="button" role="tab" data-category="안내" aria-selected="false">안내</button>
+      </div>
+      <div class="notice-tools">
+        <button type="button" class="mine-btn" id="mineBtn" aria-pressed="false" hidden>내가 쓴 글만 보기</button>
+        <div class="notice-sort">
+          <button type="button" data-sort="latest" aria-pressed="true">최신순</button>
+          <button type="button" data-sort="oldest" aria-pressed="false">오래된순</button>
+        </div>
+      </div>
+    </div>
+    <ul class="notice-list" id="noticeList"></ul>
+    <p class="notice-status" id="noticeStatus" aria-live="polite">불러오는 중...</p>
+    <button type="button" class="more-btn" id="moreBtn" hidden>다음 페이지</button>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const authLink = document.getElementById("authLink");
+    const listEl = document.getElementById("noticeList");
+    const statusEl = document.getElementById("noticeStatus");
+
+    authLink.addEventListener("click", async (e) => {
+      if (authLink.dataset.loggedIn !== "true") return; // 기본 동작: login.html로 이동
+      e.preventDefault();
+      try {
+        await supabaseClient.auth.signOut();
+      } catch (err) {
+        // 로그아웃 요청이 실패해도 이동은 진행한다
+      }
+      location.href = "login.html";
+    });
+
+    let myName = null;       // 로그인한 사람의 작성자 이름 (비로그인이면 null)
+    let onlyMine = false;    // "내가 쓴 글만 보기" 상태
+    const mineBtn = document.getElementById("mineBtn");
+
+    // 로그인 상태: 테마 적용, 메뉴 변경, 글쓰기·내가 쓴 글 버튼 표시
+    (async () => {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        updateTheme(data && data.session);
+        if (data && data.session) {
+          authLink.textContent = "로그아웃";
+          authLink.dataset.loggedIn = "true";
+          document.getElementById("myPageLink").hidden = false;
+          document.getElementById("writeBtn").hidden = false;
+          // 글 저장 때와 같은 규칙(이름이 없으면 "이름 없음")으로 내 작성자 이름을 정한다
+          myName = (data.session.user.user_metadata || {}).name || "이름 없음";
+          mineBtn.hidden = false;
+        }
+      } catch (err) {
+        // 확인 실패 시 비로그인 상태로 둔다
+      }
+    })();
+
+    function formatDate(iso) {
+      const d = new Date(iso);
+      if (isNaN(d)) return "-";
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" +
+             String(d.getDate()).padStart(2, "0");
+    }
+
+    // 등록된 지 24시간이 안 지났으면 true (날짜를 읽을 수 없거나 미래 시각이면 false)
+    function isNew(iso) {
+      const t = new Date(iso).getTime();
+      if (isNaN(t)) return false;
+      const age = Date.now() - t;
+      return age >= 0 && age < 24 * 60 * 60 * 1000;
+    }
+
+    // 공지 목록: 한 번에 5개씩 서버에서 가져와 기존 목록 아래에 이어 붙인다.
+    const PAGE_SIZE = 5;
+    let currentTab = "전체";
+    let currentSort = "latest";
+    let loadedCount = 0;   // 지금까지 화면에 붙인 글 개수 (다음 요청의 시작 위치)
+    let requestId = 0;
+    let loading = false;
+    const tabEls = document.querySelectorAll(".notice-tabs button");
+    const sortEls = document.querySelectorAll(".notice-sort button");
+    const moreBtn = document.getElementById("moreBtn");
+
+    function appendItems(items, excellent) {
+      items.forEach((n) => {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = "notice-detail.html?id=" + encodeURIComponent(n.id);
+        const titleWrap = document.createElement("span");
+        titleWrap.className = "notice-title-wrap";
+        if (n.image_url) { // 사진이 있는 글만 작은 썸네일을 보여준다
+          const thumb = document.createElement("img");
+          thumb.className = "notice-thumb";
+          thumb.src = n.image_url;
+          thumb.alt = "";
+          thumb.loading = "lazy";
+          titleWrap.appendChild(thumb);
+        }
+        const titleEl = document.createElement("span");
+        titleEl.className = "notice-title";
+        titleEl.textContent = n.title;
+        titleWrap.appendChild(titleEl);
+        if (isNew(n.created_at)) {
+          const badge = document.createElement("span");
+          badge.className = "new-badge";
+          badge.textContent = "NEW";
+          titleWrap.appendChild(badge);
+        }
+        const metaEl = document.createElement("span");
+        metaEl.className = "notice-meta";
+        const writer = withCrown(n.author_name || "이름 없음", n.user_id, excellent); // grade.js
+        metaEl.textContent = writer + " · " + formatDate(n.created_at);
+        a.append(titleWrap, metaEl);
+        li.appendChild(a);
+        listEl.appendChild(li);
+      });
+    }
+
+    // reset=true: 처음부터 다시 (탭/순서가 바뀐 경우), false: 다음 5개를 이어서
+    async function loadNotices(reset) {
+      const myRequest = ++requestId;
+      loading = true;
+      moreBtn.disabled = true;
+      if (reset) {
+        loadedCount = 0;
+        listEl.replaceChildren();
+        moreBtn.hidden = true;
+        statusEl.textContent = "불러오는 중...";
+        statusEl.classList.remove("error");
+        statusEl.hidden = false;
+      }
+      try {
+        let query = supabaseClient
+          .from("notices")
+          .select("id, title, author_name, created_at, category, image_url, user_id")
+          .order("created_at", { ascending: currentSort === "oldest" })
+          .order("id", { ascending: currentSort === "oldest" }); // 같은 시각이어도 순서가 흔들리지 않게
+        if (currentTab !== "전체") query = query.eq("category", currentTab);
+        if (onlyMine && myName) query = query.eq("author_name", myName);
+        // 6개를 요청해서 "더 있는지"를 알아낸다 (실제로 보여주는 건 5개)
+        const { data, error } = await query.range(loadedCount, loadedCount + PAGE_SIZE);
+        if (myRequest !== requestId) return; // 그 사이 탭/순서를 바꿨다면 이 결과는 버린다
+        if (error) throw error;
+
+        const rows = data || [];
+        const hasMore = rows.length > PAGE_SIZE;
+        const items = rows.slice(0, PAGE_SIZE);
+        const excellent = await getExcellentUsers(supabaseClient, items.map((n) => n.user_id));
+        if (myRequest !== requestId) return;
+        if (items.length === 0 && loadedCount === 0) {
+          statusEl.textContent = "등록된 글이 없습니다";
+          statusEl.hidden = false;
+        } else {
+          statusEl.hidden = true;
+        }
+        appendItems(items, excellent);
+        loadedCount += items.length;
+        moreBtn.hidden = !hasMore;
+      } catch (err) {
+        if (myRequest !== requestId) return;
+        if (reset) {
+          statusEl.textContent = "공지사항을 불러오지 못했어요: " + err.message;
+          statusEl.classList.add("error");
+          statusEl.hidden = false;
+        } else {
+          alertMore("다음 글을 불러오지 못했어요: " + err.message);
+          moreBtn.hidden = false;
+        }
+      } finally {
+        if (myRequest === requestId) {
+          loading = false;
+          moreBtn.disabled = false;
+        }
+      }
+    }
+
+    // 더 보기 실패 시 목록 아래 상태 문구로 알린다
+    function alertMore(message) {
+      statusEl.textContent = message;
+      statusEl.classList.add("error");
+      statusEl.hidden = false;
+    }
+
+    tabEls.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.category === currentTab) return;
+        currentTab = btn.dataset.category;
+        tabEls.forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
+        loadNotices(true);
+      });
+    });
+
+    sortEls.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.sort === currentSort) return;
+        currentSort = btn.dataset.sort;
+        sortEls.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        loadNotices(true);
+      });
+    });
+
+    // 누를 때마다 "내가 쓴 글만" ↔ "전체 보기"로 바뀐다
+    mineBtn.addEventListener("click", () => {
+      if (!myName) return;
+      onlyMine = !onlyMine;
+      mineBtn.setAttribute("aria-pressed", String(onlyMine));
+      mineBtn.textContent = onlyMine ? "전체 보기" : "내가 쓴 글만 보기";
+      loadNotices(true);
+    });
+
+    moreBtn.addEventListener("click", () => {
+      if (loading) return;
+      statusEl.hidden = true;
+      loadNotices(false);
+    });
+
+    loadNotices(true);
+  </script>
+</body>
+</html>
