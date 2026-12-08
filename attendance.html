@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="theme.js"></script>
+  <script src="admin.js"></script>
+  <script src="menu.js"></script>
+  <script src="comment-notify.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>출석체크</title>
+</head>
+<body class="page-attendance">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
+      <a href="login.html" id="loginLink">로그인</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <div class="menu-panel" id="menuPanel" hidden>
+        <a href="notice.html">공지사항</a>
+        <a href="board.html">자유게시판</a>
+        <a href="booking.html">상담 신청</a>
+        <a href="materials.html">자료실</a>
+        <a href="vote.html">투표</a>
+        <a href="chat.html">채팅</a>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <h1>출석체크</h1>
+
+    <!-- 선생님 화면: 주소에 ?room= 이 없을 때 -->
+    <section id="teacherView" hidden>
+      <div class="attend-card qr-card">
+        <p class="room-label">방 번호 <strong id="roomCode"></strong></p>
+        <div class="qr" id="qr" aria-label="출석 QR코드"></div>
+        <a class="student-link" id="studentLink" href="#" target="_blank" rel="noopener">학생 화면 새 탭으로 열기</a>
+        <button type="button" class="secondary-btn" id="newRoomBtn">새 방 만들기</button>
+      </div>
+
+      <section class="roster">
+        <h2>출석 명단 <span id="count">0명</span></h2>
+        <p class="attend-status" id="teacherStatus" aria-live="polite">연결 중...</p>
+        <table class="roster-table">
+          <thead>
+            <tr><th scope="col">이름</th><th scope="col">출석 시간</th></tr>
+          </thead>
+          <tbody id="rosterBody"></tbody>
+        </table>
+        <p class="roster-empty" id="rosterEmpty">아직 출석한 사람이 없습니다</p>
+      </section>
+    </section>
+
+    <!-- 학생 화면: 주소에 ?room= 이 있을 때 -->
+    <section id="studentView" hidden>
+      <!-- novalidate: 브라우저 기본 말풍선 대신 아래 결과 문구를 보여준다 -->
+      <form class="attend-card" id="checkinForm" novalidate>
+        <p class="room-label">방 번호 <strong id="studentRoomCode"></strong></p>
+        <label for="name">이름</label>
+        <input type="text" id="name" maxlength="30" autocomplete="name">
+        <button type="submit" class="submit-btn" id="checkinBtn">출석</button>
+        <p class="form-result" id="result" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const ROOM_PATTERN = /^[A-Za-z0-9]{4}$/;
+
+    function makeRoomCode() {
+      const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+      let code = "";
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function timeText(at) {
+      const date = new Date(at);
+      if (isNaN(date)) return "";
+      return date.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    // ----- 선생님 화면 -----
+    function startTeacher() {
+      const roomCodeEl = document.getElementById("roomCode");
+      const qrEl = document.getElementById("qr");
+      const linkEl = document.getElementById("studentLink");
+      const statusEl = document.getElementById("teacherStatus");
+      const countEl = document.getElementById("count");
+      const bodyEl = document.getElementById("rosterBody");
+      const emptyEl = document.getElementById("rosterEmpty");
+      let channel = null;
+      let count = 0;
+
+      function addRow(name, at) {
+        const tr = document.createElement("tr");
+        const nameTd = document.createElement("td");
+        const timeTd = document.createElement("td");
+        nameTd.textContent = name; // 받은 이름의 HTML이 실행되지 않게 textContent로 넣는다
+        timeTd.textContent = timeText(at);
+        tr.append(nameTd, timeTd);
+        bodyEl.prepend(tr); // 최신 출석이 위로 쌓인다
+        count++;
+        countEl.textContent = count + "명";
+        emptyEl.hidden = true;
+      }
+
+      function openRoom() {
+        if (channel) supabaseClient.removeChannel(channel);
+        const room = makeRoomCode();
+        // 지금 페이지 주소(물음표·# 뒤는 빼고) 뒤에 ?room= 을 붙인다
+        const url = location.origin + location.pathname + "?room=" + room;
+
+        roomCodeEl.textContent = room;
+        linkEl.href = url;
+        qrEl.replaceChildren();
+        new QRCode(qrEl, { text: url, width: 180, height: 180 });
+
+        bodyEl.replaceChildren();
+        count = 0;
+        countEl.textContent = "0명";
+        emptyEl.hidden = false;
+        statusEl.textContent = "연결 중...";
+
+        const current = supabaseClient.channel("attend-" + room);
+        channel = current;
+        current
+          .on("broadcast", { event: "checkin" }, ({ payload }) => {
+            if (channel !== current) return; // 이미 새 방으로 바뀌었으면 무시
+            if (!payload || typeof payload.name !== "string" || !payload.name.trim()) return;
+            addRow(payload.name.trim().slice(0, 30), payload.at);
+          })
+          .subscribe((status) => {
+            if (channel !== current) return;
+            if (status === "SUBSCRIBED") statusEl.textContent = "";
+            else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") statusEl.textContent = "연결이 끊겼어요. 다시 연결하는 중...";
+          });
+      }
+
+      document.getElementById("newRoomBtn").addEventListener("click", () => {
+        if (count > 0 && !confirm("새 방을 만들면 지금 출석 명단이 지워집니다. 계속할까요?")) return;
+        openRoom();
+      });
+      document.getElementById("teacherView").hidden = false;
+      openRoom();
+    }
+
+    // ----- 학생 화면 -----
+    function startStudent(room) {
+      const form = document.getElementById("checkinForm");
+      const nameInput = document.getElementById("name");
+      const button = document.getElementById("checkinBtn");
+      const resultEl = document.getElementById("result");
+      let subscribed = false;
+
+      function showResult(message, ok) {
+        resultEl.textContent = message;
+        resultEl.classList.toggle("success", !!ok);
+      }
+
+      document.getElementById("studentRoomCode").textContent = room;
+      document.getElementById("studentView").hidden = false;
+
+      const channel = supabaseClient.channel("attend-" + room);
+      channel.subscribe((status) => {
+        if (status === "SUBSCRIBED") subscribed = true;
+        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") subscribed = false;
+      });
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (button.disabled) return; // 보내는 중 중복 출석 방지
+        const name = nameInput.value.trim();
+        if (!name) {
+          showResult("이름을 입력해주세요", false);
+          nameInput.focus();
+          return;
+        }
+        if (!subscribed) {
+          showResult("연결 중입니다", false);
+          return;
+        }
+        button.disabled = true;
+        try {
+          const result = await channel.send({
+            type: "broadcast",
+            event: "checkin",
+            payload: { name: name, at: new Date().toISOString() }
+          });
+          if (result !== "ok") throw new Error(result === "timed out" ? "응답 시간이 지났어요" : String(result));
+          showResult(name + " 님 출석했습니다", true);
+        } catch (err) {
+          showResult("출석하지 못했어요: " + err.message, false);
+        }
+        button.disabled = false;
+      });
+      nameInput.focus();
+    }
+
+    // ----- 시작 -----
+    (async () => {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        const session = data && data.session;
+        updateTheme(session);
+        if (session) {
+          document.getElementById("myPageLink").hidden = false;
+          document.getElementById("loginLink").hidden = true;
+        }
+      } catch (err) { /* 로그인 확인에 실패해도 출석은 된다 */ }
+    })();
+
+    const params = new URLSearchParams(location.search);
+    if (!params.has("room")) {
+      startTeacher();
+    } else if (ROOM_PATTERN.test(params.get("room"))) {
+      startStudent(params.get("room"));
+    } else {
+      const p = document.createElement("p");
+      p.className = "form-result";
+      p.textContent = "방 번호가 올바르지 않습니다. QR코드를 다시 찍어주세요.";
+      document.querySelector("main").append(p);
+    }
+
+    // "뒤로 가기"로 돌아오면 끊긴 채널 대신 새로 연결한다
+    window.addEventListener("pageshow", (e) => {
+      if (e.persisted) location.reload();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <!-- 로그인 확인이 끝나기 전에는 내용을 전혀 보여주지 않는다 -->
+  <style id="hideUntilChecked">html { visibility: hidden; }</style>
+  <script src="theme.js"></script>
+  <script src="admin.js"></script>
+  <script src="menu.js"></script>
+  <script src="comment-notify.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>내 스케줄</title>
+</head>
+<body class="page-schedule">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="mypage.html">마이페이지</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <div class="menu-panel" id="menuPanel" hidden>
+        <a href="notice.html">공지사항</a>
+        <a href="board.html">자유게시판</a>
+        <a href="booking.html">상담 신청</a>
+        <a href="materials.html">자료실</a>
+        <a href="vote.html">투표</a>
+        <a href="chat.html">채팅</a>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <h1>내 스케줄</h1>
+
+    <!-- 위쪽: 일정 추가. novalidate: 브라우저 기본 말풍선 대신 아래 오류 문구를 보여준다 -->
+    <form class="schedule-card" id="scheduleForm" novalidate>
+      <div class="form-row">
+        <div class="field grow">
+          <label for="title">제목</label>
+          <input type="text" id="title" maxlength="100" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="time">시간</label>
+          <input type="time" id="time">
+        </div>
+      </div>
+      <fieldset class="field day-options">
+        <legend>요일</legend>
+        <label><input type="checkbox" name="day" value="0"> 일</label>
+        <label><input type="checkbox" name="day" value="1"> 월</label>
+        <label><input type="checkbox" name="day" value="2"> 화</label>
+        <label><input type="checkbox" name="day" value="3"> 수</label>
+        <label><input type="checkbox" name="day" value="4"> 목</label>
+        <label><input type="checkbox" name="day" value="5"> 금</label>
+        <label><input type="checkbox" name="day" value="6"> 토</label>
+      </fieldset>
+      <button type="submit" class="submit-btn" id="submitBtn">일정 추가</button>
+      <p class="form-result" id="result" aria-live="polite"></p>
+    </form>
+
+    <!-- 가운데: 이번 주 -->
+    <section class="week">
+      <h2 id="weekTitle">이번 주</h2>
+      <p class="list-error" id="weekError" role="alert"></p>
+      <ol class="week-grid" id="weekGrid"></ol>
+      <p class="list-status" id="weekStatus" aria-live="polite">불러오는 중...</p>
+    </section>
+
+    <!-- 아래쪽: 완료율 -->
+    <section class="progress-section">
+      <h2>이번 주 완료율 <span id="rateText">-</span></h2>
+      <div class="progress" role="progressbar" aria-label="이번 주 완료율" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </section>
+
+    <!-- 아래쪽: 내 일정 목록 -->
+    <section class="my-schedules">
+      <h2>내 일정</h2>
+      <p class="list-error" id="listError" role="alert"></p>
+      <ul class="schedule-list" id="scheduleList"></ul>
+      <p class="list-status" id="listStatus" aria-live="polite"></p>
+    </section>
+
+    <!-- 아래쪽: 최근 12주 완료 기록 -->
+    <section class="history">
+      <h2>최근 12주 완료 기록</h2>
+      <p class="streak" id="streak">연속 -일</p>
+      <p class="list-error" id="historyError" role="alert"></p>
+      <div class="history-wrap">
+        <div class="history-days" aria-hidden="true">
+          <span></span><span>월</span><span></span><span>수</span><span></span><span>금</span><span></span>
+        </div>
+        <div class="history-grid" id="historyGrid" role="img" aria-label="최근 12주 날짜별 완료 개수"></div>
+      </div>
+      <div class="history-legend" aria-hidden="true">
+        <span>적음</span>
+        <i class="level-0"></i><i class="level-1"></i><i class="level-2"></i><i class="level-3"></i>
+        <span>많음</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
+    const form = document.getElementById("scheduleForm");
+    const titleInput = document.getElementById("title");
+    const timeInput = document.getElementById("time");
+    const submitBtn = document.getElementById("submitBtn");
+    const resultEl = document.getElementById("result");
+    const weekGridEl = document.getElementById("weekGrid");
+    const weekStatusEl = document.getElementById("weekStatus");
+    const weekErrorEl = document.getElementById("weekError");
+    const listEl = document.getElementById("scheduleList");
+    const listStatusEl = document.getElementById("listStatus");
+    const listErrorEl = document.getElementById("listError");
+    let userId = null;
+    let schedules = [];        // 내 일정 전체
+    let doneMap = new Map();   // "일정id|날짜" → schedule_done의 id
+    let week = [];             // 이번 주 날짜 7개 (YYYY-MM-DD, 일~토)
+    let loadId = 0;            // 늦게 도착한 옛 결과를 버리기 위한 번호
+    let historyCounts = new Map(); // 최근 84일: 날짜(YYYY-MM-DD) → 완료 개수
+    let historyLoadId = 0;
+
+    // ----- 날짜 (한국 시간 기준) -----
+    function koreaToday() {
+      return new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    }
+
+    // YYYY-MM-DD에 날짜 수를 더한다 (시간대 영향이 없도록 UTC로 계산)
+    function addDays(dateText, days) {
+      const [y, m, d] = dateText.split("-").map(Number);
+      return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+    }
+
+    function dayOfWeek(dateText) {
+      const [y, m, d] = dateText.split("-").map(Number);
+      return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0=일 ~ 6=토
+    }
+
+    function thisWeek() {
+      const today = koreaToday();
+      const sunday = addDays(today, -dayOfWeek(today));
+      return Array.from({ length: 7 }, (_, i) => addDays(sunday, i));
+    }
+
+    // ----- 일정 값 다루기 -----
+    function scheduleDays(schedule) {
+      return String(schedule.days || "")
+        .split(",")
+        .map((v) => v.trim())
+        .filter((v) => /^[0-6]$/.test(v))
+        .map(Number);
+    }
+
+    function timeText(schedule) {
+      return schedule.time ? String(schedule.time).slice(0, 5) : "";
+    }
+
+    function byTime(a, b) {
+      return timeText(a).localeCompare(timeText(b)) ||
+        String(a.id).localeCompare(String(b.id), undefined, { numeric: true });
+    }
+
+    // 그 날짜 칸에 보여줄 일정: 요일이 맞고, 그만두지 않았거나 그만둔 날이 그 날짜 이후(같은 날 포함)
+    function schedulesOn(date) {
+      const dow = dayOfWeek(date);
+      return schedules
+        .filter((s) => scheduleDays(s).includes(dow))
+        .filter((s) => !s.end_date || s.end_date >= date)
+        .sort(byTime);
+    }
+
+    function errorMessage(err, prefix) {
+      const message = String((err && err.message) || err);
+      if (message.includes("schedule_done_once")) return "이미 완료 체크했습니다";
+      return prefix + ": " + message;
+    }
+
+    function makeText(tag, className, text) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      el.textContent = text; // 입력한 HTML이 실행되지 않게 textContent로 넣는다
+      return el;
+    }
+
+    // ----- 가운데: 이번 주 7칸 -----
+    function renderWeek() {
+      const today = koreaToday();
+      const first = week[0].slice(5).replace("-", ".");
+      const last = week[6].slice(5).replace("-", ".");
+      document.getElementById("weekTitle").textContent = "이번 주 (" + first + " ~ " + last + ")";
+
+      const cells = week.map((date, i) => {
+        const li = document.createElement("li");
+        li.className = "day-cell" + (date === today ? " today" : "");
+        const head = document.createElement("div");
+        head.className = "day-head";
+        head.append(makeText("span", "day-name", DAY_NAMES[i]), makeText("span", "day-date", date.slice(5).replace("-", ".")));
+        if (date === today) head.append(makeText("span", "today-badge", "오늘"));
+        li.append(head);
+
+        const items = schedulesOn(date);
+        if (items.length === 0) {
+          li.append(makeText("p", "day-empty", "일정 없음"));
+        } else {
+          const ul = document.createElement("ul");
+          ul.className = "day-items";
+          items.forEach((s) => ul.append(makeDayItem(s, date)));
+          li.append(ul);
+        }
+        return li;
+      });
+      weekGridEl.replaceChildren(...cells);
+      renderRate();
+    }
+
+    function makeDayItem(schedule, date) {
+      const li = document.createElement("li");
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = doneMap.has(schedule.id + "|" + date);
+      box.addEventListener("change", () => toggleDone(schedule, date, box));
+      const text = document.createElement("span");
+      text.className = "item-text";
+      if (timeText(schedule)) text.append(makeText("span", "item-time", timeText(schedule)));
+      text.append(makeText("span", "item-title", schedule.title));
+      label.append(box, text);
+      li.className = box.checked ? "done" : "";
+      li.append(label);
+      return li;
+    }
+
+    // ----- 완료 체크 -----
+    async function toggleDone(schedule, date, box) {
+      const key = schedule.id + "|" + date;
+      const checked = box.checked;
+      box.disabled = true;
+      weekErrorEl.textContent = "";
+      try {
+        if (checked) {
+          // user_id는 보내지 않는다 (데이터베이스가 자동으로 채운다)
+          const { data, error } = await supabaseClient
+            .from("schedule_done")
+            .insert({ schedule_id: schedule.id, done_on: date })
+            .select("id")
+            .single();
+          if (error) throw error;
+          doneMap.set(key, data.id);
+          changeHistory(date, 1);
+        } else {
+          const { data, error } = await supabaseClient
+            .from("schedule_done")
+            .delete()
+            .eq("schedule_id", schedule.id)
+            .eq("done_on", date)
+            .select("id");
+          if (error) throw error;
+          if (!data || data.length === 0) throw new Error("권한이 없거나 이미 지워진 기록입니다");
+          doneMap.delete(key);
+          changeHistory(date, -1);
+        }
+        box.closest("li").className = checked ? "done" : "";
+        renderRate();
+      } catch (err) {
+        box.checked = !checked; // 실패하면 원래대로
+        weekErrorEl.textContent = errorMessage(err, checked ? "완료 체크에 실패했어요" : "체크 해제에 실패했어요");
+      }
+      box.disabled = false;
+    }
+
+    // ----- 아래쪽: 완료율 (완료한 칸 / 전체 칸) -----
+    function renderRate() {
+      let total = 0;
+      let done = 0;
+      week.forEach((date) => {
+        schedulesOn(date).forEach((s) => {
+          total++;
+          if (doneMap.has(s.id + "|" + date)) done++;
+        });
+      });
+      const percent = total ? Math.round(done / total * 100) : 0;
+      document.getElementById("rateText").textContent = total
+        ? percent + "% (" + done + " / " + total + ")"
+        : "이번 주 일정이 없습니다";
+      document.getElementById("progressFill").style.width = percent + "%";
+      document.getElementById("progress").setAttribute("aria-valuenow", String(percent));
+    }
+
+    // ----- 아래쪽: 내 일정 목록 -----
+    function renderList() {
+      listEl.replaceChildren(...[...schedules].sort(byTime).map((s) => {
+        const li = document.createElement("li");
+        const stopped = !!s.end_date;
+        if (stopped) li.className = "stopped";
+        const body = document.createElement("div");
+        body.className = "schedule-body";
+        body.append(makeText("span", "schedule-title", s.title));
+        const days = scheduleDays(s).sort().map((d) => DAY_NAMES[d]).join("·");
+        let meta = [timeText(s), days].filter(Boolean).join(" · ");
+        if (stopped) meta += " · " + s.end_date.slice(5) + "까지 (그만둠)";
+        body.append(makeText("span", "schedule-meta", meta));
+
+        const stopBtn = makeText("button", "stop-btn", stopped ? "다시 하기" : "그만하기");
+        stopBtn.type = "button";
+        stopBtn.addEventListener("click", () => toggleStop(s, stopBtn));
+        const deleteBtn = makeText("button", "delete-btn", "삭제");
+        deleteBtn.type = "button";
+        deleteBtn.addEventListener("click", () => deleteSchedule(s, deleteBtn));
+        li.append(body, stopBtn, deleteBtn);
+        return li;
+      }));
+      listStatusEl.textContent = schedules.length ? "" : "아직 일정이 없습니다";
+    }
+
+    // 그만하기: end_date에 오늘(한국 시간) / 다시 하기: end_date 비우기
+    async function toggleStop(schedule, button) {
+      const stopping = !schedule.end_date;
+      if (stopping && !confirm("'" + schedule.title + "' 일정을 오늘까지만 할까요?")) return;
+      if (!stopping && !confirm("'" + schedule.title + "' 일정을 다시 할까요?")) return;
+      button.disabled = true;
+      listErrorEl.textContent = "";
+      try {
+        const { data, error } = await supabaseClient
+          .from("schedules")
+          .update({ end_date: stopping ? koreaToday() : null })
+          .eq("id", schedule.id)
+          .select("id, end_date");
+        if (error) throw error;
+        if (!data || data.length === 0) throw new Error("권한이 없습니다");
+        schedule.end_date = data[0].end_date;
+        renderWeek();
+        renderList();
+      } catch (err) {
+        listErrorEl.textContent = err.message === "권한이 없습니다" ? err.message : errorMessage(err, "바꾸지 못했어요");
+        button.disabled = false;
+      }
+    }
+
+    async function deleteSchedule(schedule, button) {
+      if (!confirm("'" + schedule.title + "' 일정을 삭제할까요?\n완료 기록까지 모두 지워집니다. 기록을 남기려면 그만하기를 누르세요")) return;
+      button.disabled = true;
+      listErrorEl.textContent = "";
+      try {
+        const { data, error } = await supabaseClient
+          .from("schedules")
+          .delete()
+          .eq("id", schedule.id)
+          .select("id");
+        if (error) throw error;
+        // 정책에 막히면 오류 없이 0줄이 삭제된다
+        if (!data || data.length === 0) {
+          listErrorEl.textContent = "권한이 없습니다";
+          button.disabled = false;
+          return;
+        }
+        schedules = schedules.filter((s) => s.id !== schedule.id);
+        for (const key of [...doneMap.keys()]) {
+          if (key.startsWith(schedule.id + "|")) doneMap.delete(key);
+        }
+        renderWeek();
+        renderList();
+        loadHistory(); // 지운 일정의 완료 기록도 함께 지워지므로 그래프를 다시 불러온다
+      } catch (err) {
+        listErrorEl.textContent = errorMessage(err, "삭제에 실패했어요");
+        button.disabled = false;
+      }
+    }
+
+    // ----- 불러오기 -----
+    async function loadAll() {
+      const myLoad = ++loadId;
+      week = thisWeek();
+      weekErrorEl.textContent = "";
+      listErrorEl.textContent = "";
+      weekStatusEl.textContent = "불러오는 중...";
+      try {
+        const [scheduleResult, doneResult] = await Promise.all([
+          supabaseClient
+            .from("schedules")
+            .select("id, title, days, time, end_date")
+            .eq("user_id", userId)
+            .order("time", { ascending: true })
+            .order("id", { ascending: true }),
+          // 이번 주 완료 기록을 한 번에 가져온다
+          supabaseClient
+            .from("schedule_done")
+            .select("id, schedule_id, done_on")
+            .eq("user_id", userId)
+            .gte("done_on", week[0])
+            .lte("done_on", week[6])
+        ]);
+        if (myLoad !== loadId) return;
+        if (scheduleResult.error) throw scheduleResult.error;
+        if (doneResult.error) throw doneResult.error;
+        schedules = scheduleResult.data || [];
+        doneMap = new Map((doneResult.data || []).map((d) => [d.schedule_id + "|" + d.done_on, d.id]));
+        weekStatusEl.textContent = "";
+        renderWeek();
+        renderList();
+      } catch (err) {
+        if (myLoad !== loadId) return;
+        weekStatusEl.textContent = "";
+        weekErrorEl.textContent = errorMessage(err, "일정을 불러오지 못했어요");
+      }
+    }
+
+    // ----- 아래쪽: 최근 12주 완료 기록 -----
+    const HISTORY_DAYS = 84; // 오늘을 포함한 최근 84일 (12주)
+
+    function levelOf(count) {
+      return count >= 3 ? 3 : count; // 0, 1, 2, 3개 이상
+    }
+
+    // 오늘(오늘 완료가 없으면 어제)부터 거꾸로, 하루도 빠짐없이 1개 이상 완료한 날 수
+    function streakDays() {
+      let day = koreaToday();
+      if (!historyCounts.get(day)) day = addDays(day, -1);
+      let streak = 0;
+      while ((historyCounts.get(day) || 0) > 0) {
+        streak++;
+        day = addDays(day, -1);
+      }
+      return streak;
+    }
+
+    function renderHistory() {
+      const today = koreaToday();
+      // 세로는 일~토, 가로는 12주. 맨 오른쪽 열이 이번 주다 (오늘 이후 칸은 비워 둔다)
+      const firstSunday = addDays(today, -dayOfWeek(today) - 7 * 11);
+      const cells = [];
+      for (let i = 0; i < 7 * 12; i++) {
+        const date = addDays(firstSunday, i);
+        const cell = document.createElement("span");
+        if (date > today) {
+          cell.className = "history-cell future";
+        } else {
+          const count = historyCounts.get(date) || 0;
+          cell.className = "history-cell level-" + levelOf(count);
+          cell.title = date + " · 완료 " + count + "개"; // 마우스를 올리면 보인다
+        }
+        cells.push(cell);
+      }
+      document.getElementById("historyGrid").replaceChildren(...cells);
+      document.getElementById("streak").textContent = "연속 " + streakDays() + "일";
+    }
+
+    // 체크하거나 풀었을 때 그 날짜의 개수만 바꾸고 다시 그린다
+    function changeHistory(date, diff) {
+      historyCounts.set(date, Math.max(0, (historyCounts.get(date) || 0) + diff));
+      renderHistory();
+    }
+
+    // 최근 84일 완료 기록을 가져와 날짜별로 센다
+    async function loadHistory() {
+      const myLoad = ++historyLoadId;
+      const errorEl = document.getElementById("historyError");
+      errorEl.textContent = "";
+      try {
+        const start = addDays(koreaToday(), -(HISTORY_DAYS - 1));
+        const rows = [];
+        // 서버는 한 번에 돌려주는 줄 수에 제한이 있어(기본 1000), 빈 결과가 올 때까지 이어서 가져온다
+        while (true) {
+          const { data, error } = await supabaseClient
+            .from("schedule_done")
+            .select("id, done_on")
+            .eq("user_id", userId)
+            .gte("done_on", start)
+            .order("id", { ascending: true })
+            .range(rows.length, rows.length + 999);
+          if (error) throw error;
+          if (myLoad !== historyLoadId) return;
+          if (!data || data.length === 0) break;
+          rows.push(...data);
+        }
+        historyCounts = new Map();
+        rows.forEach((row) => {
+          const date = String(row.done_on).slice(0, 10);
+          historyCounts.set(date, (historyCounts.get(date) || 0) + 1);
+        });
+        renderHistory();
+      } catch (err) {
+        if (myLoad !== historyLoadId) return;
+        errorEl.textContent = errorMessage(err, "완료 기록을 불러오지 못했어요");
+      }
+    }
+
+    // ----- 위쪽: 일정 추가 -----
+    function showResult(message, ok) {
+      resultEl.textContent = message;
+      resultEl.classList.toggle("success", !!ok);
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (submitBtn.disabled) return; // 저장 중 중복 저장 방지
+      const title = titleInput.value.trim();
+      const time = timeInput.value;
+      const days = [...form.querySelectorAll('input[name="day"]:checked')].map((el) => el.value);
+      if (!title) {
+        showResult("제목을 입력해주세요", false);
+        titleInput.focus();
+        return;
+      }
+      if (!time) {
+        showResult("시간을 입력해주세요", false);
+        timeInput.focus();
+        return;
+      }
+      if (days.length === 0) {
+        showResult("요일을 하나 이상 골라주세요", false);
+        return;
+      }
+
+      submitBtn.disabled = true;
+      showResult("저장 중...", true);
+      try {
+        // days는 "1,3,5"처럼 쉼표로 잇는다. user_id는 보내지 않는다 (데이터베이스가 자동으로 채운다)
+        const { error } = await supabaseClient
+          .from("schedules")
+          .insert({ title: title, time: time, days: days.join(",") });
+        if (error) throw error;
+        form.reset();
+        showResult("추가했어요", true);
+        await loadAll();
+      } catch (err) {
+        showResult(errorMessage(err, "저장에 실패했어요"), false);
+      }
+      submitBtn.disabled = false;
+      titleInput.focus();
+    });
+
+    // ----- 시작: 로그인 확인 -----
+    (async () => {
+      let session = null;
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        session = data && data.session;
+        updateTheme(session);
+      } catch (err) {
+        session = null;
+      }
+      if (!session) {
+        location.replace("login.html");
+        return; // 화면은 숨겨진 채로 이동
+      }
+      userId = session.user.id;
+      document.getElementById("hideUntilChecked").remove();
+      loadAll();
+      loadHistory();
+    })();
+  </script>
+</body>
+</html>

@@ -8,7 +8,7 @@
 // 비로그인이거나 조회에 실패하면 false를 돌려준다.
 // (화면 표시용이다. 실제 수정·삭제 허용 여부는 데이터베이스 정책이 결정한다)
 //
-// 이 파일을 불러온 화면에 상단 메뉴(.site-nav)가 있으면, 관리자에게만 "문의 관리", "상담 관리", "자료 관리", "회원 명단" 메뉴를 추가한다.
+// 이 파일을 불러온 화면에 상단 메뉴(.site-nav)가 있으면, 관리자에게만 "문의 관리", "상담 관리", "자료 관리", "회원 명단", "출석" 메뉴를 추가한다.
 // 화면의 supabaseClient를 함께 쓴다.
 document.addEventListener("DOMContentLoaded", async () => {
   const nav = document.querySelector(".site-nav");
@@ -23,7 +23,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       ["admin-inquiries.html", "문의 관리"],
       ["admin-bookings.html", "상담 관리"],
       ["admin-materials.html", "자료 관리"],
-      ["admin-members.html", "회원 명단"]
+      ["admin-members.html", "회원 명단"],
+      ["attendance.html", "출석"]
     ].forEach(([href, text]) => {
       const link = document.createElement("a");
       link.href = href;

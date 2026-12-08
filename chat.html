@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <script src="theme.js"></script>
+  <script src="admin.js"></script>
+  <script src="menu.js"></script>
+  <script src="comment-notify.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>채팅</title>
+</head>
+<body class="page-chat">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
+      <a href="login.html" id="loginLink">로그인</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <div class="menu-panel" id="menuPanel" hidden>
+        <a href="notice.html">공지사항</a>
+        <a href="board.html">자유게시판</a>
+        <a href="booking.html">상담 신청</a>
+        <a href="materials.html">자료실</a>
+        <a href="vote.html">투표</a>
+        <a href="chat.html">채팅</a>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <h1>채팅</h1>
+
+    <section class="online" aria-label="지금 접속 중">
+      <h2>지금 접속 중 <span id="onlineCount"></span></h2>
+      <ul class="online-list" id="onlineList"></ul>
+    </section>
+
+    <p class="chat-status" id="status" aria-live="polite">연결 중...</p>
+
+    <ul class="message-list" id="messageList" aria-live="polite"></ul>
+
+    <p class="typing" id="typing" aria-live="polite"></p>
+
+    <!-- novalidate: 브라우저 기본 말풍선 대신 아래 오류 문구를 보여준다 -->
+    <form class="chat-form" id="chatForm" novalidate>
+      <label class="visually-hidden" for="text">메시지</label>
+      <input type="text" id="text" maxlength="500" autocomplete="off" placeholder="메시지를 입력하세요" disabled>
+      <button type="submit" id="sendBtn" disabled>보내기</button>
+    </form>
+    <p class="form-result" id="result" role="alert"></p>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    // 채팅 전용 연결 (다른 Supabase 프로젝트). 로그인·닉네임은 위의 supabaseClient를 그대로 쓴다
+    // 주소는 /rest/v1/ 없이 프로젝트 주소만 넣는다 (붙이면 실시간 연결 주소가 잘못 만들어진다)
+    const classClient = supabase.createClient(
+      "https://bzupxkmthuqjvcvbcfrq.supabase.co",
+      "sb_publishable_P5MQw_kaPBX3A3xDFZHdDg_AGnYlmh-",
+      { auth: { persistSession: false, storageKey: "class-chat" } }
+    );
+    const statusEl = document.getElementById("status");
+    const onlineListEl = document.getElementById("onlineList");
+    const onlineCountEl = document.getElementById("onlineCount");
+    const messageListEl = document.getElementById("messageList");
+    const form = document.getElementById("chatForm");
+    const textInput = document.getElementById("text");
+    const sendBtn = document.getElementById("sendBtn");
+    const resultEl = document.getElementById("result");
+    let myName = "";
+    let channel = null;
+    let connected = false;
+    const typingEl = document.getElementById("typing");
+    const typers = new Map(); // 입력 중인 사람 이름 → 3초 뒤 지우는 타이머
+    let lastTypingSent = 0;   // 마지막으로 typing을 보낸 시각
+
+    // ----- 이름 정하기 -----
+    function guestName() {
+      return "손님" + String(Math.floor(Math.random() * 1000)).padStart(3, "0");
+    }
+
+    function randomKey() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return Date.now().toString(36) + Math.random().toString(36).slice(2);
+    }
+
+    // 로그인했으면 profiles에서 내 닉네임을, 없으면 손님 이름을 쓴다
+    async function decideName(session) {
+      if (!session) return guestName();
+      try {
+        const { data, error } = await supabaseClient
+          .from("profiles")
+          .select("nickname")
+          .eq("user_id", session.user.id)
+          .maybeSingle();
+        if (error) throw error;
+        const nickname = data && typeof data.nickname === "string" ? data.nickname.trim() : "";
+        return nickname || guestName();
+      } catch (err) {
+        console.warn("닉네임을 가져오지 못했어요:", err.message);
+        return guestName();
+      }
+    }
+
+    // ----- 말풍선 -----
+    function timeText(at) {
+      const date = new Date(at);
+      if (isNaN(date)) return "";
+      return date.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function makeText(tag, className, text) {
+      const el = document.createElement(tag);
+      el.className = className;
+      el.textContent = text; // 받은 글의 HTML이 실행되지 않게 textContent로 넣는다
+      return el;
+    }
+
+    function addMessage(message, mine) {
+      // 바닥 근처를 보고 있을 때만 새 말풍선으로 내려간다 (위로 올려 읽는 중이면 그대로)
+      const nearBottom = messageListEl.scrollHeight - messageListEl.scrollTop - messageListEl.clientHeight < 60;
+      const li = document.createElement("li");
+      li.className = mine ? "mine" : "theirs";
+      if (!mine) li.append(makeText("span", "message-name", message.name));
+      const row = document.createElement("div");
+      row.className = "message-row";
+      row.append(makeText("p", "bubble", message.text), makeText("span", "message-time", timeText(message.at)));
+      li.append(row);
+      messageListEl.append(li);
+      if (mine || nearBottom) messageListEl.scrollTop = messageListEl.scrollHeight;
+    }
+
+    // ----- 입력 중 표시 -----
+    function renderTyping() {
+      const names = [...typers.keys()];
+      if (names.length === 0) typingEl.textContent = "";
+      else if (names.length === 1) typingEl.textContent = names[0] + " 님이 입력 중...";
+      else typingEl.textContent = names[0] + " 님 외 " + (names.length - 1) + "명이 입력 중...";
+    }
+
+    function removeTyper(name) {
+      if (!typers.has(name)) return;
+      clearTimeout(typers.get(name));
+      typers.delete(name);
+      renderTyping();
+    }
+
+    // 신호를 받을 때마다 3초 타이머를 새로 건다
+    function addTyper(name) {
+      clearTimeout(typers.get(name));
+      typers.set(name, setTimeout(() => removeTyper(name), 3000));
+      renderTyping();
+    }
+
+    // 글자를 칠 때 2초에 한 번만 알린다
+    textInput.addEventListener("input", () => {
+      if (!connected || !textInput.value.trim()) return;
+      const now = Date.now();
+      if (now - lastTypingSent < 2000) return;
+      lastTypingSent = now;
+      channel.send({ type: "broadcast", event: "typing", payload: { name: myName } })
+        .catch((err) => console.warn("입력 중 신호 실패:", err.message));
+    });
+
+    // ----- 접속 중 목록 -----
+    function renderOnline() {
+      const state = channel.presenceState(); // { 키: [{ name, ... }], ... }
+      const names = Object.values(state)
+        .map((metas) => metas[0] && metas[0].name)
+        .filter((name) => typeof name === "string" && name)
+        .sort((a, b) => a.localeCompare(b, "ko"));
+      onlineCountEl.textContent = "(" + names.length + "명)";
+      onlineListEl.replaceChildren(...names.map((name) =>
+        makeText("li", name === myName ? "me" : "", name)));
+    }
+
+    // ----- 연결 -----
+    function setConnected(value, message) {
+      connected = value;
+      textInput.disabled = !value;
+      sendBtn.disabled = !value;
+      statusEl.textContent = message;
+    }
+
+    function connect() {
+      channel = classClient.channel("class-chat", {
+        config: { presence: { key: randomKey() } }
+      });
+
+      channel
+        .on("broadcast", { event: "msg" }, ({ payload }) => {
+          // 다른 사람이 보낸 메시지 (내가 보낸 것은 오지 않는다)
+          if (payload && typeof payload.name === "string") removeTyper(payload.name); // 메시지가 오면 입력 중 표시는 바로 지운다
+          if (!payload || typeof payload.text !== "string" || !payload.text.trim()) return;
+          addMessage({
+            name: typeof payload.name === "string" && payload.name ? payload.name : "이름 없음",
+            text: payload.text.slice(0, 500),
+            at: payload.at
+          }, false);
+        })
+        .on("broadcast", { event: "typing" }, ({ payload }) => {
+          if (payload && typeof payload.name === "string" && payload.name) addTyper(payload.name);
+        })
+        .on("presence", { event: "sync" }, renderOnline)
+        .subscribe(async (status) => {
+          if (status === "SUBSCRIBED") {
+            setConnected(true, "");
+            try {
+              await channel.track({ name: myName });
+            } catch (err) {
+              console.warn("접속 표시 실패:", err.message);
+            }
+            textInput.focus();
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            setConnected(false, "연결이 끊겼어요. 다시 연결하는 중...");
+          } else if (status === "CLOSED") {
+            setConnected(false, "연결이 닫혔어요. 새로고침해 주세요");
+          }
+        });
+    }
+
+    // ----- 보내기 -----
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!connected || sendBtn.disabled) return;
+      const text = textInput.value.trim();
+      if (!text) {
+        textInput.focus();
+        return;
+      }
+      const message = { name: myName, text: text, at: new Date().toISOString() };
+      sendBtn.disabled = true;
+      resultEl.textContent = "";
+      try {
+        const result = await channel.send({ type: "broadcast", event: "msg", payload: message });
+        if (result !== "ok") throw new Error(result === "timed out" ? "응답 시간이 지났어요" : String(result));
+        // broadcast는 나에게 돌아오지 않으므로 내 말풍선은 직접 추가한다
+        addMessage(message, true);
+        textInput.value = "";
+      } catch (err) {
+        resultEl.textContent = "보내지 못했어요: " + err.message;
+      }
+      sendBtn.disabled = !connected;
+      textInput.focus();
+    });
+
+    // ----- 시작 -----
+    (async () => {
+      let session = null;
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        session = data && data.session;
+        updateTheme(session);
+      } catch (err) {
+        session = null;
+      }
+      if (session) {
+        document.getElementById("myPageLink").hidden = false;
+        document.getElementById("loginLink").hidden = true;
+      }
+      myName = await decideName(session);
+      connect();
+    })();
+
+    // 페이지를 떠나면 채널을 정리해 접속 목록에서 빠진다
+    window.addEventListener("pagehide", () => {
+      if (channel) classClient.removeChannel(channel);
+    });
+    // "뒤로 가기"로 돌아오면 끊긴 채널 대신 새로 연결한다
+    window.addEventListener("pageshow", (e) => {
+      if (e.persisted) location.reload();
+    });
+  </script>
+</body>
+</html>

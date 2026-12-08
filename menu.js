@@ -3,7 +3,7 @@
 // 버튼(.menu-btn)을 누르면 목록(.menu-panel)이 열리고,
 // 다시 누르거나, 바깥을 누르거나, Esc를 누르면 닫힌다.
 //
-// 로그인한 사람에게만 목록에 "할 일", "가계부" 링크를 추가한다. 화면의 supabaseClient를 함께 쓴다.
+// 로그인한 사람에게만 목록에 "할 일", "가계부", "이미지 읽기", "내 스케줄" 링크를 추가한다. 화면의 supabaseClient를 함께 쓴다.
 (() => {
   function setOpen(open) {
     const button = document.querySelector(".menu-btn");
@@ -22,7 +22,9 @@
   // 로그인한 사람에게만 보이는 링크. 로그인하지 않았으면 아예 만들지 않는다
   const MEMBER_LINKS = [
     ["todo.html", "할 일"],
-    ["budget.html", "가계부"]
+    ["budget.html", "가계부"],
+    ["img_reading.html", "이미지 읽기"],
+    ["schedule.html", "내 스케줄"]
   ];
 
   document.addEventListener("DOMContentLoaded", async () => {
