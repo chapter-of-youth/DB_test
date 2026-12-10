@@ -11,10 +11,11 @@
   <script src="theme.js"></script>
   <script src="grade.js"></script>
   <script src="admin.js"></script>
+  <script src="i18n.js"></script>
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>DB 테스트</title>
+  <title data-i18n="page.title">DB 테스트</title>
 </head>
 <body class="page-home">
   <header class="site-header">
@@ -22,37 +23,56 @@
     <div class="header-right">
       <span class="welcome" id="welcome" hidden></span>
       <nav class="site-nav">
-        <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
-        <a href="login.html" id="authLink">로그인</a>
+        <a href="mypage.html" id="myPageLink" data-i18n="nav.mypage" hidden>마이페이지</a>
+        <a href="login.html" id="authLink" data-i18n="nav.login">로그인</a>
         <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+        <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
         <div class="menu-panel" id="menuPanel" hidden>
-          <a href="notice.html">공지사항</a>
-          <a href="qna.html">Q&amp;A</a>
-          <a href="review.html">리뷰</a>
-          <a href="booking.html">상담 신청</a>
-          <a href="materials.html">자료실</a>
-          <a href="vote.html">투표</a>
-          <a href="chat.html">채팅</a>
+          <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+          <a href="qna.html" data-i18n="menu.qna">Q&amp;A</a>
+          <a href="review.html" data-i18n="menu.review">리뷰</a>
+          <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+          <a href="materials.html" data-i18n="menu.materials">자료실</a>
+          <a href="vote.html" data-i18n="menu.vote">투표</a>
+          <a href="chat.html" data-i18n="menu.chat">채팅</a>
+          <a href="#contact" data-i18n="menu.contact">Contact</a>
         </div>
       </nav>
     </div>
   </header>
   <!-- main(최대 너비 880px) 밖에 두어 화면 가로 전체를 채운다 -->
   <section class="hero">
-    <h1>DB 테스트</h1>
-    <p class="lead">Supabase 연결 테스트 페이지입니다.</p>
+    <h1 data-i18n="hero.title">DB 테스트</h1>
+    <p class="lead" data-i18n="hero.lead">Supabase 연결 테스트 페이지입니다.</p>
     <div class="hero-actions">
-      <a class="hero-cta" href="notice.html">공지사항 보러가기</a>
-      <a class="hero-cta" href="board.html">자유게시판 보러가기</a>
-      <a class="hero-cta" href="inquiry.html">문의하기</a>
+      <a class="hero-cta" href="notice.html" data-i18n="hero.ctaNotice">공지사항 보러가기</a>
+      <a class="hero-cta" href="board.html" data-i18n="hero.ctaBoard">자유게시판 보러가기</a>
+      <a class="hero-cta" href="inquiry.html" data-i18n="hero.ctaInquiry">문의하기</a>
     </div>
   </section>
   <main>
-    <div class="birthday-banner" id="birthdayBanner" hidden>생일 축하합니다!!!</div>
+    <div class="birthday-banner" id="birthdayBanner" data-i18n="banner.birthday" hidden>생일 축하합니다!!!</div>
     <section class="recent-notices">
-      <h2>최근 공지사항</h2>
+      <h2 data-i18n="section.recent">최근 공지사항</h2>
       <ul class="recent-list" id="recentNotices"></ul>
       <p class="recent-status" id="recentStatus" aria-live="polite">불러오는 중...</p>
+    </section>
+
+    <section class="contact" id="contact" aria-labelledby="contactTitle">
+      <h2 id="contactTitle" data-i18n="contact.title">Contact</h2>
+      <p class="contact-lead" data-i18n="contact.lead">작업 문의는 아래 양식으로 보내주세요.</p>
+      <form class="contact-form" id="contactForm">
+        <label for="contactName" data-i18n="contact.name">이름</label>
+        <input type="text" id="contactName" name="name" autocomplete="name">
+        <label for="contactEmail" data-i18n="contact.email">이메일</label>
+        <input type="email" id="contactEmail" name="email" autocomplete="email">
+        <label for="contactMessage" data-i18n="contact.message">메시지</label>
+        <textarea id="contactMessage" name="message" rows="5" maxlength="1000"></textarea>
+        <span class="contact-count" id="contactCount" aria-live="off">0 / 1000자</span>
+        <input type="checkbox" name="botcheck" id="contactBotcheck" tabindex="-1" autocomplete="off" style="display:none">
+        <button type="submit" class="contact-btn" data-i18n="contact.send">보내기</button>
+      </form>
+      <p class="contact-result" id="contactResult" role="status" aria-live="polite"></p>
     </section>
   </main>
 
@@ -142,7 +162,8 @@
         const { data } = await supabaseClient.auth.getSession();
         updateTheme(data && data.session);
         if (data && data.session) {
-          authLink.textContent = "로그아웃";
+          authLink.dataset.i18n = "nav.logout";
+          applyI18n();
           authLink.dataset.loggedIn = "true";
           document.getElementById("myPageLink").hidden = false;
           const meta = data.session.user.user_metadata || {};
@@ -168,6 +189,80 @@
       } catch (err) {
         // 확인 실패 시 "로그인"으로 그대로 둔다
       }
+    })();
+
+    // ----- Contact: Web3Forms로 메일 보내기 -----
+    (() => {
+      const form = document.getElementById("contactForm");
+      const nameEl = document.getElementById("contactName");
+      const emailEl = document.getElementById("contactEmail");
+      const messageEl = document.getElementById("contactMessage");
+      const countEl = document.getElementById("contactCount");
+      const botcheck = document.getElementById("contactBotcheck");
+      const resultEl = document.getElementById("contactResult");
+      const submitBtn = form.querySelector('button[type="submit"]');
+      const ACCESS_KEY = "7d01c9a3-781f-49ad-be69-3df4bf6e9e47";
+      const MAX = 1000;
+
+      function showResult(text, isError) {
+        resultEl.textContent = text;
+        resultEl.style.color = isError ? "var(--danger)" : "";
+      }
+
+      function updateCount() {
+        countEl.textContent = t("contact.chars", { n: messageEl.value.length });
+      }
+      messageEl.addEventListener("input", updateCount);
+      updateCount();
+      document.addEventListener("langchange", updateCount);
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (submitBtn.disabled) return; // 한 번만 보내기
+        if (botcheck.checked) return;   // 자동 프로그램이 채웠으면 보내지 않는다
+
+        const name = nameEl.value.trim();
+        const email = emailEl.value.trim();
+        const message = messageEl.value.trim();
+        if (!name) { showResult(t("contact.errName"), true); nameEl.focus(); return; }
+        if (!email) { showResult(t("contact.errEmail"), true); emailEl.focus(); return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          showResult(t("contact.errEmailFormat"), true);
+          emailEl.focus();
+          return;
+        }
+        if (!message) { showResult(t("contact.errMessage"), true); messageEl.focus(); return; }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = t("contact.sending");
+        showResult("");
+        try {
+          const response = await fetch("https://api.web3forms.com/submit", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({
+              access_key: ACCESS_KEY,
+              subject: "포트폴리오 문의 — " + name,
+              name: name,
+              email: email,
+              message: message
+            })
+          });
+          const result = await response.json();
+          if (result.success) {
+            showResult(t("contact.ok"));
+            form.reset();
+            updateCount();
+          } else {
+            showResult(t("contact.fail") + (result.message || t("contact.unknown")), true);
+          }
+        } catch (err) {
+          showResult(t("contact.fail") + err.message, true);
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = t("contact.send");
+        }
+      });
     })();
   </script>
 </body>
