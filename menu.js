@@ -29,7 +29,26 @@
 
   document.addEventListener("DOMContentLoaded", async () => {
     const panel = document.querySelector(".menu-panel");
-    if (!panel || typeof supabaseClient === "undefined") return;
+    if (!panel) return;
+    // 모두에게 보이는 "갤러리" 링크 (이미 있으면 만들지 않는다)
+    if (!panel.querySelector('a[href="gallery.html"]')) {
+      const gallery = document.createElement("a");
+      gallery.href = "gallery.html";
+      gallery.textContent = "갤러리";
+      const chat = panel.querySelector('a[href="chat.html"]');
+      if (chat) chat.before(gallery);
+      else panel.append(gallery);
+    }
+    // 모두에게 보이는 "셔틀버스" 링크 (이미 있으면 만들지 않는다)
+    if (!panel.querySelector('a[href="shuttle.html"]')) {
+      const shuttle = document.createElement("a");
+      shuttle.href = "shuttle.html";
+      shuttle.textContent = "셔틀버스";
+      const chat = panel.querySelector('a[href="chat.html"]');
+      if (chat) chat.before(shuttle);
+      else panel.append(shuttle);
+    }
+    if (typeof supabaseClient === "undefined") return;
     try {
       const { data } = await supabaseClient.auth.getSession();
       if (!data || !data.session) return;

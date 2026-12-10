@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="theme.js"></script>
+  <script src="admin.js"></script>
+  <script src="menu.js"></script>
+  <script src="comment-notify.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title>셔틀버스</title>
+</head>
+<body class="page-shuttle">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <nav class="site-nav">
+      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
+      <a href="login.html" id="authLink">로그인</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <div class="menu-panel" id="menuPanel" hidden>
+        <a href="notice.html">공지사항</a>
+        <a href="board.html">자유게시판</a>
+        <a href="booking.html">상담 신청</a>
+        <a href="materials.html">자료실</a>
+        <a href="vote.html">투표</a>
+        <a href="shuttle.html">셔틀버스</a>
+        <a href="chat.html">채팅</a>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <h1>셔틀버스</h1>
+    <p class="shuttle-lead">셔틀버스의 현재 위치를 실시간으로 확인해 보세요.</p>
+
+    <section class="shuttle-card">
+      <div class="shuttle-modes">
+        <button type="button" class="shuttle-btn" id="driverBtn">기사님 화면</button>
+        <button type="button" class="shuttle-btn active" id="passengerBtn">승객 화면</button>
+      </div>
+
+      <div class="shuttle-controls" id="driverControls" hidden>
+        <button type="button" class="shuttle-btn" id="realBtn" disabled>내 실제 위치 보내기</button>
+        <button type="button" class="shuttle-btn" id="demoBtn" disabled>노선 따라 시험 운행</button>
+        <button type="button" class="shuttle-btn" id="stopBtn" disabled>멈추기</button>
+      </div>
+
+      <p class="shuttle-status" id="connStatus">연결 중입니다</p>
+      <p class="shuttle-status" id="lastTime">마지막 위치 받은 시간: 아직 없음</p>
+      <p class="shuttle-status" id="sendStatus" hidden></p>
+    </section>
+
+    <section class="shuttle-card">
+      <div id="map"></div>
+    </section>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const authLink = document.getElementById("authLink");
+    const driverBtn = document.getElementById("driverBtn");
+    const passengerBtn = document.getElementById("passengerBtn");
+    const driverControls = document.getElementById("driverControls");
+    const realBtn = document.getElementById("realBtn");
+    const demoBtn = document.getElementById("demoBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const connStatus = document.getElementById("connStatus");
+    const lastTimeEl = document.getElementById("lastTime");
+    const sendStatus = document.getElementById("sendStatus");
+
+    authLink.addEventListener("click", async (e) => {
+      if (authLink.dataset.loggedIn !== "true") return;
+      e.preventDefault();
+      try { await supabaseClient.auth.signOut(); } catch (err) { /* 이동은 진행 */ }
+      location.href = "login.html";
+    });
+
+    // ----- 지도 -----
+    const STOPS = [
+      { name: "강남역", lat: 37.4979, lng: 127.0276 },
+      { name: "역삼역", lat: 37.5007, lng: 127.0365 },
+      { name: "선릉역", lat: 37.5045, lng: 127.0490 },
+      { name: "삼성역", lat: 37.5088, lng: 127.0631 }
+    ];
+    const map = L.map("map").setView([37.5035, 127.045], 14);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(map);
+    STOPS.forEach((stop) => {
+      L.circleMarker([stop.lat, stop.lng], { radius: 8, color: "#0b3d91", fillColor: "#fff", fillOpacity: 1, weight: 3 })
+        .addTo(map)
+        .bindTooltip(stop.name, { permanent: true, direction: "top", offset: [0, -8] });
+    });
+    L.polyline(STOPS.map((stop) => [stop.lat, stop.lng]), { color: "#0b3d91", weight: 4, opacity: 0.7 }).addTo(map);
+
+    let busMarker = null;
+    function moveBus(lat, lng, at) {
+      if (!busMarker) {
+        busMarker = L.marker([lat, lng], {
+          icon: L.divIcon({ className: "bus-icon", html: "🚌", iconSize: [32, 32], iconAnchor: [16, 16] }),
+          zIndexOffset: 1000
+        }).addTo(map);
+      } else {
+        busMarker.setLatLng([lat, lng]);
+      }
+      lastTimeEl.textContent = "마지막 위치 받은 시간: " + new Date(at).toLocaleTimeString("ko-KR");
+    }
+
+    // ----- 채널 -----
+    let connected = false;
+    const channel = supabaseClient.channel("shuttle");
+    channel.on("broadcast", { event: "pos" }, ({ payload }) => {
+      if (!payload || typeof payload.lat !== "number" || typeof payload.lng !== "number") return;
+      moveBus(payload.lat, payload.lng, payload.at || Date.now());
+    });
+    channel.subscribe((status) => {
+      connected = status === "SUBSCRIBED";
+      if (connected) {
+        connStatus.hidden = true;
+      } else {
+        connStatus.hidden = false;
+        connStatus.textContent = status === "CHANNEL_ERROR" || status === "TIMED_OUT"
+          ? "연결에 실패했어요. 새로고침해주세요" : "연결 중입니다";
+        stopSending(); // 연결이 끊기면 보내기를 멈춘다
+      }
+      updateButtons();
+    });
+
+    // ----- 보내기 -----
+    let watchId = null;
+    let demoTimer = null;
+
+    function setSendStatus(text, isError) {
+      sendStatus.hidden = !text;
+      sendStatus.textContent = text;
+      sendStatus.classList.toggle("error", !!isError);
+    }
+
+    function updateButtons() {
+      const sending = watchId !== null || demoTimer !== null;
+      realBtn.disabled = !connected || sending;
+      demoBtn.disabled = !connected || sending;
+      stopBtn.disabled = !sending;
+    }
+
+    function sendPos(lat, lng) {
+      if (!connected) return;
+      const at = Date.now();
+      channel.send({ type: "broadcast", event: "pos", payload: { lat, lng, at } });
+      moveBus(lat, lng, at); // 보낸 사람 화면의 버스도 같이 옮긴다
+    }
+
+    function stopSending() {
+      if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+      if (demoTimer !== null) { clearInterval(demoTimer); demoTimer = null; }
+      setSendStatus("");
+      updateButtons();
+    }
+
+    realBtn.addEventListener("click", () => {
+      if (!navigator.geolocation) { setSendStatus("이 브라우저는 위치 기능을 지원하지 않아요", true); return; }
+      setSendStatus("내 실제 위치를 보내는 중...");
+      watchId = navigator.geolocation.watchPosition(
+        (pos) => sendPos(pos.coords.latitude, pos.coords.longitude),
+        (err) => { stopSending(); setSendStatus("위치를 가져오지 못했어요: " + err.message, true); },
+        { enableHighAccuracy: true }
+      );
+      updateButtons();
+    });
+
+    // 정류장 사이를 10칸씩 나눈 점들. 마지막 정류장까지 포함하고, 끝나면 처음부터 반복한다
+    function routePoints() {
+      const points = [];
+      for (let i = 0; i < STOPS.length - 1; i++) {
+        for (let k = 0; k < 10; k++) {
+          const t = k / 10;
+          points.push([
+            STOPS[i].lat + (STOPS[i + 1].lat - STOPS[i].lat) * t,
+            STOPS[i].lng + (STOPS[i + 1].lng - STOPS[i].lng) * t
+          ]);
+        }
+      }
+      const last = STOPS[STOPS.length - 1];
+      points.push([last.lat, last.lng]);
+      return points;
+    }
+
+    demoBtn.addEventListener("click", () => {
+      const points = routePoints();
+      let index = 0;
+      setSendStatus("노선을 따라 시험 운행 중...");
+      const tick = () => {
+        sendPos(points[index][0], points[index][1]);
+        index = (index + 1) % points.length;
+      };
+      tick();
+      demoTimer = setInterval(tick, 1000);
+      updateButtons();
+    });
+
+    stopBtn.addEventListener("click", stopSending);
+
+    // ----- 화면 전환 -----
+    function setMode(driver) {
+      driverControls.hidden = !driver;
+      driverBtn.classList.toggle("active", driver);
+      passengerBtn.classList.toggle("active", !driver);
+      if (!driver) stopSending(); // 승객 화면으로 가면 보내기를 멈춘다
+    }
+    driverBtn.addEventListener("click", () => setMode(true));
+    passengerBtn.addEventListener("click", () => setMode(false));
+
+    window.addEventListener("pagehide", () => {
+      stopSending();
+      supabaseClient.removeChannel(channel);
+    });
+
+    (async () => {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        const session = data && data.session;
+        updateTheme(session);
+        if (session) {
+          authLink.textContent = "로그아웃";
+          authLink.dataset.loggedIn = "true";
+          document.getElementById("myPageLink").hidden = false;
+        }
+      } catch (err) { /* 비로그인 상태로 둔다 */ }
+    })();
+  </script>
+</body>
+</html>
