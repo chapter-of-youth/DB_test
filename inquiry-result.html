@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -13,30 +14,33 @@
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>문의 접수 결과</title>
+  <title data-i18n="inquiry-result.inquiryReceipt">문의 접수 결과</title>
 </head>
 <body class="page-notice-write">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <nav class="site-nav">
-      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
-      <a href="login.html" id="authLink">로그인</a>
-      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <a href="mypage.html" id="myPageLink" hidden data-i18n="nav.mypage">마이페이지</a>
+      <a href="login.html" id="authLink" data-i18n="nav.login">로그인</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
       <div class="menu-panel" id="menuPanel" hidden>
-        <a href="notice.html">공지사항</a>
-        <a href="board.html">자유게시판</a>
-        <a href="booking.html">상담 신청</a>
-        <a href="materials.html">자료실</a>
-        <a href="vote.html">투표</a>
-        <a href="chat.html">채팅</a>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+        <a href="board.html" data-i18n="common.freeBoard">자유게시판</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
       </div>
     </nav>
   </header>
   <main>
-    <h1>문의 접수 결과</h1>
+    <h1 data-i18n="inquiry-result.inquiryReceipt">문의 접수 결과</h1>
     <div class="write-card">
       <p id="receiptMessage"></p>
-      <p><a href="inquiry.html">새 문의 작성</a> · <a href="index.html">홈으로</a></p>
+      <p><a href="inquiry.html" data-i18n="inquiry-result.sendAnotherInquiry">새 문의 작성</a> · <a href="index.html" data-i18n="inquiry-result.home">홈으로</a></p>
     </div>
   </main>
 
@@ -61,7 +65,7 @@
         const { data } = await supabaseClient.auth.getSession();
         updateTheme(data && data.session);
         if (data && data.session) {
-          authLink.textContent = "로그아웃";
+          authLink.textContent = t("nav.logout");
           authLink.dataset.loggedIn = "true";
           document.getElementById("myPageLink").hidden = false;
         }
@@ -80,8 +84,8 @@
       }
       document.getElementById("receiptMessage").textContent =
         receipt && receipt.name && receipt.receiptNo
-          ? receipt.name + "님, 문의가 접수되었습니다. 접수번호: " + receipt.receiptNo
-          : "표시할 접수 내역이 없습니다";
+          ? t("inquiry.received", { name: receipt.name, no: receipt.receiptNo })
+          : t("inquiry-result.thereIsNoReceipt");
     })();
   </script>
 </body>

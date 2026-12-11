@@ -10,5 +10,5 @@ function getAuthorName(user) {
   const name = typeof meta.name === "string" ? meta.name.trim() : "";
   if (name) return name;
   const emailId = ((user && user.email) || "").split("@")[0].trim();
-  return emailId || "익명";
+  return emailId || t("common.anonymous");
 }

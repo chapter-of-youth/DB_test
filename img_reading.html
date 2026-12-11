@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -16,36 +17,39 @@
   <script src="comment-notify.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>이미지 읽기</title>
+  <title data-i18n="menu.imgReading">이미지 읽기</title>
 </head>
 <body class="page-notice-write page-img-reading">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <nav class="site-nav">
-      <a href="mypage.html">마이페이지</a>
-      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <a href="mypage.html" data-i18n="nav.mypage">마이페이지</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
       <div class="menu-panel" id="menuPanel" hidden>
-        <a href="notice.html">공지사항</a>
-        <a href="board.html">자유게시판</a>
-        <a href="booking.html">상담 신청</a>
-        <a href="materials.html">자료실</a>
-        <a href="vote.html">투표</a>
-        <a href="chat.html">채팅</a>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+        <a href="board.html" data-i18n="common.freeBoard">자유게시판</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
       </div>
     </nav>
   </header>
   <main>
-    <h1>이미지 읽기</h1>
+    <h1 data-i18n="menu.imgReading">이미지 읽기</h1>
     <div class="write-card">
       <div>
-        <label for="content">읽은 글자</label>
+        <label for="content" data-i18n="img-reading.recognizedText">읽은 글자</label>
         <div class="ocr-row">
-          <button type="button" class="ocr-btn" id="ocrBtn">사진에서 글자 가져오기</button>
+          <button type="button" class="ocr-btn" id="ocrBtn" data-i18n="img-reading.readTextFromA">사진에서 글자 가져오기</button>
           <span class="ocr-status" id="ocrStatus" aria-live="polite"></span>
         </div>
         <input type="file" id="ocrFile" accept="image/*" hidden>
         <!-- 사진을 고르고 열리면 보인다 -->
-        <img class="ocr-preview" id="ocrPreview" alt="고른 사진 미리보기" hidden>
+        <img class="ocr-preview" id="ocrPreview" alt="고른 사진 미리보기" hidden data-i18n-attr="alt:img-reading.previewOfTheChosen">
         <textarea id="content" rows="12"></textarea>
       </div>
     </div>
@@ -94,7 +98,7 @@
       return new Promise((resolve, reject) => {
         const img = new Image();
         img.onload = () => resolve(img);
-        img.onerror = () => reject(new Error("사진을 열 수 없습니다"));
+        img.onerror = () => reject(new Error(t("img-reading.couldNotOpenThe")));
         img.src = url;
       });
     }
@@ -261,7 +265,7 @@
       const file = ocrFile.files && ocrFile.files[0];
       if (!file) return;
       if (!file.type.startsWith("image/")) {
-        ocrStatus.textContent = "사진 파일을 골라주세요";
+        ocrStatus.textContent = t("img-reading.pleaseChooseAPhoto");
         return;
       }
 
@@ -271,7 +275,7 @@
 
       setOcrBusy(true);
       ocrStatus.classList.remove("error");
-      ocrStatus.textContent = "읽는 도구 준비 중...";
+      ocrStatus.textContent = t("img-reading.preparingTheReader");
       try {
         const img = await loadImage(previewUrl);
         ocrPreview.src = previewUrl;
@@ -279,25 +283,25 @@
         const worker = await getWorker();
         const canvas = makeSharpCanvas(img);
 
-        ocrStatus.textContent = "읽는 중... (1/2)";
+        ocrStatus.textContent = t("img-reading.reading12");
         await worker.setParameters({ tessedit_pageseg_mode: "3" }); // 문단 단위
         const first = cleanLines((await worker.recognize(canvas)).data);
 
-        ocrStatus.textContent = "읽는 중... (2/2)";
+        ocrStatus.textContent = t("img-reading.reading22");
         await worker.setParameters({ tessedit_pageseg_mode: "11" }); // 흩어진 글자 찾기
         const second = cleanLines((await worker.recognize(canvas)).data);
 
         const text = mergeLines(first, second);
-        if (!text) throw new Error("읽은 글자가 없습니다");
+        if (!text) throw new Error(t("img-reading.noTextWasFound"));
 
         // 이미 쓴 내용이 있으면 줄을 바꿔 뒤에 붙인다
         const current = contentInput.value.replace(/\s+$/, "");
         contentInput.value = current ? current + "\n" + text : text;
-        ocrStatus.textContent = "글자를 가져왔어요";
+        ocrStatus.textContent = t("img-reading.textExtracted");
       } catch (err) {
         console.error(err);
         ocrStatus.classList.add("error");
-        ocrStatus.textContent = "글자를 읽지 못했습니다";
+        ocrStatus.textContent = t("img-reading.couldNotReadThe");
       }
       setOcrBusy(false);
     });

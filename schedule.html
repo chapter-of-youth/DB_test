@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -15,72 +16,75 @@
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>내 스케줄</title>
+  <title data-i18n="menu.schedule">내 스케줄</title>
 </head>
 <body class="page-schedule">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <nav class="site-nav">
-      <a href="mypage.html">마이페이지</a>
-      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <a href="mypage.html" data-i18n="nav.mypage">마이페이지</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
       <div class="menu-panel" id="menuPanel" hidden>
-        <a href="notice.html">공지사항</a>
-        <a href="board.html">자유게시판</a>
-        <a href="booking.html">상담 신청</a>
-        <a href="materials.html">자료실</a>
-        <a href="vote.html">투표</a>
-        <a href="chat.html">채팅</a>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+        <a href="board.html" data-i18n="common.freeBoard">자유게시판</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
       </div>
     </nav>
   </header>
   <main>
-    <h1>내 스케줄</h1>
+    <h1 data-i18n="menu.schedule">내 스케줄</h1>
 
     <!-- 위쪽: 일정 추가. novalidate: 브라우저 기본 말풍선 대신 아래 오류 문구를 보여준다 -->
     <form class="schedule-card" id="scheduleForm" novalidate>
       <div class="form-row">
         <div class="field grow">
-          <label for="title">제목</label>
+          <label for="title" data-i18n="common.title">제목</label>
           <input type="text" id="title" maxlength="100" autocomplete="off">
         </div>
         <div class="field">
-          <label for="time">시간</label>
+          <label for="time" data-i18n="schedule.time">시간</label>
           <input type="time" id="time">
         </div>
       </div>
       <fieldset class="field day-options">
-        <legend>요일</legend>
-        <label><input type="checkbox" name="day" value="0"> 일</label>
-        <label><input type="checkbox" name="day" value="1"> 월</label>
-        <label><input type="checkbox" name="day" value="2"> 화</label>
-        <label><input type="checkbox" name="day" value="3"> 수</label>
-        <label><input type="checkbox" name="day" value="4"> 목</label>
-        <label><input type="checkbox" name="day" value="5"> 금</label>
-        <label><input type="checkbox" name="day" value="6"> 토</label>
+        <legend data-i18n="schedule.days">요일</legend>
+        <label><input type="checkbox" name="day" value="0"> <span data-i18n="common.sun">일</span></label>
+        <label><input type="checkbox" name="day" value="1"> <span data-i18n="common.mon">월</span></label>
+        <label><input type="checkbox" name="day" value="2"> <span data-i18n="common.tue">화</span></label>
+        <label><input type="checkbox" name="day" value="3"> <span data-i18n="common.wed">수</span></label>
+        <label><input type="checkbox" name="day" value="4"> <span data-i18n="common.thu">목</span></label>
+        <label><input type="checkbox" name="day" value="5"> <span data-i18n="common.fri">금</span></label>
+        <label><input type="checkbox" name="day" value="6"> <span data-i18n="common.sat">토</span></label>
       </fieldset>
-      <button type="submit" class="submit-btn" id="submitBtn">일정 추가</button>
+      <button type="submit" class="submit-btn" id="submitBtn" data-i18n="schedule.addASchedule">일정 추가</button>
       <p class="form-result" id="result" aria-live="polite"></p>
     </form>
 
     <!-- 가운데: 이번 주 -->
     <section class="week">
-      <h2 id="weekTitle">이번 주</h2>
+      <h2 id="weekTitle" data-i18n="schedule.thisWeek">이번 주</h2>
       <p class="list-error" id="weekError" role="alert"></p>
       <ol class="week-grid" id="weekGrid"></ol>
-      <p class="list-status" id="weekStatus" aria-live="polite">불러오는 중...</p>
+      <p class="list-status" id="weekStatus" aria-live="polite" data-i18n="common.loading">불러오는 중...</p>
     </section>
 
     <!-- 아래쪽: 완료율 -->
     <section class="progress-section">
-      <h2>이번 주 완료율 <span id="rateText">-</span></h2>
-      <div class="progress" role="progressbar" aria-label="이번 주 완료율" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress">
+      <h2><span data-i18n="schedule.thisWeekSCompletion">이번 주 완료율</span> <span id="rateText">-</span></h2>
+      <div class="progress" role="progressbar" aria-label="이번 주 완료율" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress" data-i18n-attr="aria-label:schedule.thisWeekSCompletion">
         <div class="progress-fill" id="progressFill"></div>
       </div>
     </section>
 
     <!-- 아래쪽: 내 일정 목록 -->
     <section class="my-schedules">
-      <h2>내 일정</h2>
+      <h2 data-i18n="schedule.mySchedules">내 일정</h2>
       <p class="list-error" id="listError" role="alert"></p>
       <ul class="schedule-list" id="scheduleList"></ul>
       <p class="list-status" id="listStatus" aria-live="polite"></p>
@@ -88,26 +92,26 @@
 
     <!-- 아래쪽: 최근 12주 완료 기록 -->
     <section class="history">
-      <h2>최근 12주 완료 기록</h2>
-      <p class="streak" id="streak">연속 -일</p>
+      <h2 data-i18n="schedule.last12Weeks">최근 12주 완료 기록</h2>
+      <p class="streak" id="streak" data-i18n="schedule.dayStreak">연속 -일</p>
       <p class="list-error" id="historyError" role="alert"></p>
       <div class="history-wrap">
         <div class="history-days" aria-hidden="true">
-          <span></span><span>월</span><span></span><span>수</span><span></span><span>금</span><span></span>
+          <span></span><span data-i18n="common.mon">월</span><span></span><span data-i18n="common.wed">수</span><span></span><span data-i18n="common.fri">금</span><span></span>
         </div>
-        <div class="history-grid" id="historyGrid" role="img" aria-label="최근 12주 날짜별 완료 개수"></div>
+        <div class="history-grid" id="historyGrid" role="img" aria-label="최근 12주 날짜별 완료 개수" data-i18n-attr="aria-label:schedule.completionsPerDayOver"></div>
       </div>
       <div class="history-legend" aria-hidden="true">
-        <span>적음</span>
+        <span data-i18n="schedule.less">적음</span>
         <i class="level-0"></i><i class="level-1"></i><i class="level-2"></i><i class="level-3"></i>
-        <span>많음</span>
+        <span data-i18n="schedule.more">많음</span>
       </div>
     </section>
   </main>
 
   <script>
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-    const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
+    const DAY_NAMES = [t("common.sun"), t("common.mon"), t("common.tue"), t("common.wed"), t("common.thu"), t("common.fri"), t("common.sat")];
     const form = document.getElementById("scheduleForm");
     const titleInput = document.getElementById("title");
     const timeInput = document.getElementById("time");
@@ -178,7 +182,7 @@
 
     function errorMessage(err, prefix) {
       const message = String((err && err.message) || err);
-      if (message.includes("schedule_done_once")) return "이미 완료 체크했습니다";
+      if (message.includes("schedule_done_once")) return t("schedule.alreadyCheckedAsDone");
       return prefix + ": " + message;
     }
 
@@ -194,7 +198,7 @@
       const today = koreaToday();
       const first = week[0].slice(5).replace("-", ".");
       const last = week[6].slice(5).replace("-", ".");
-      document.getElementById("weekTitle").textContent = "이번 주 (" + first + " ~ " + last + ")";
+      document.getElementById("weekTitle").textContent = t("schedule.weekRange", { first, last });
 
       const cells = week.map((date, i) => {
         const li = document.createElement("li");
@@ -202,12 +206,12 @@
         const head = document.createElement("div");
         head.className = "day-head";
         head.append(makeText("span", "day-name", DAY_NAMES[i]), makeText("span", "day-date", date.slice(5).replace("-", ".")));
-        if (date === today) head.append(makeText("span", "today-badge", "오늘"));
+        if (date === today) head.append(makeText("span", "today-badge", t("schedule.today")));
         li.append(head);
 
         const items = schedulesOn(date);
         if (items.length === 0) {
-          li.append(makeText("p", "day-empty", "일정 없음"));
+          li.append(makeText("p", "day-empty", t("schedule.nothingScheduled")));
         } else {
           const ul = document.createElement("ul");
           ul.className = "day-items";
@@ -262,7 +266,7 @@
             .eq("done_on", date)
             .select("id");
           if (error) throw error;
-          if (!data || data.length === 0) throw new Error("권한이 없거나 이미 지워진 기록입니다");
+          if (!data || data.length === 0) throw new Error(t("schedule.noPermissionOrThe"));
           doneMap.delete(key);
           changeHistory(date, -1);
         }
@@ -270,7 +274,7 @@
         renderRate();
       } catch (err) {
         box.checked = !checked; // 실패하면 원래대로
-        weekErrorEl.textContent = errorMessage(err, checked ? "완료 체크에 실패했어요" : "체크 해제에 실패했어요");
+        weekErrorEl.textContent = errorMessage(err, checked ? t("schedule.couldNotMarkIt") : t("schedule.couldNotUndoThe"));
       }
       box.disabled = false;
     }
@@ -288,7 +292,7 @@
       const percent = total ? Math.round(done / total * 100) : 0;
       document.getElementById("rateText").textContent = total
         ? percent + "% (" + done + " / " + total + ")"
-        : "이번 주 일정이 없습니다";
+        : t("schedule.nothingScheduledThisWeek");
       document.getElementById("progressFill").style.width = percent + "%";
       document.getElementById("progress").setAttribute("aria-valuenow", String(percent));
     }
@@ -304,26 +308,26 @@
         body.append(makeText("span", "schedule-title", s.title));
         const days = scheduleDays(s).sort().map((d) => DAY_NAMES[d]).join("·");
         let meta = [timeText(s), days].filter(Boolean).join(" · ");
-        if (stopped) meta += " · " + s.end_date.slice(5) + "까지 (그만둠)";
+        if (stopped) meta += t("schedule.until", { date: s.end_date.slice(5) });
         body.append(makeText("span", "schedule-meta", meta));
 
-        const stopBtn = makeText("button", "stop-btn", stopped ? "다시 하기" : "그만하기");
+        const stopBtn = makeText("button", "stop-btn", stopped ? t("schedule.resume") : t("schedule.stop"));
         stopBtn.type = "button";
         stopBtn.addEventListener("click", () => toggleStop(s, stopBtn));
-        const deleteBtn = makeText("button", "delete-btn", "삭제");
+        const deleteBtn = makeText("button", "delete-btn", t("common.delete"));
         deleteBtn.type = "button";
         deleteBtn.addEventListener("click", () => deleteSchedule(s, deleteBtn));
         li.append(body, stopBtn, deleteBtn);
         return li;
       }));
-      listStatusEl.textContent = schedules.length ? "" : "아직 일정이 없습니다";
+      listStatusEl.textContent = schedules.length ? "" : t("schedule.noSchedulesYet");
     }
 
     // 그만하기: end_date에 오늘(한국 시간) / 다시 하기: end_date 비우기
     async function toggleStop(schedule, button) {
       const stopping = !schedule.end_date;
-      if (stopping && !confirm("'" + schedule.title + "' 일정을 오늘까지만 할까요?")) return;
-      if (!stopping && !confirm("'" + schedule.title + "' 일정을 다시 할까요?")) return;
+      if (stopping && !confirm(t("schedule.stopAsk", { title: schedule.title }))) return;
+      if (!stopping && !confirm(t("schedule.resumeAsk", { title: schedule.title }))) return;
       button.disabled = true;
       listErrorEl.textContent = "";
       try {
@@ -333,18 +337,18 @@
           .eq("id", schedule.id)
           .select("id, end_date");
         if (error) throw error;
-        if (!data || data.length === 0) throw new Error("권한이 없습니다");
+        if (!data || data.length === 0) throw new Error(t("common.youDonTHave"));
         schedule.end_date = data[0].end_date;
         renderWeek();
         renderList();
       } catch (err) {
-        listErrorEl.textContent = err.message === "권한이 없습니다" ? err.message : errorMessage(err, "바꾸지 못했어요");
+        listErrorEl.textContent = err.message === t("common.youDonTHave") ? err.message : errorMessage(err, t("schedule.couldNotChangeIt"));
         button.disabled = false;
       }
     }
 
     async function deleteSchedule(schedule, button) {
-      if (!confirm("'" + schedule.title + "' 일정을 삭제할까요?\n완료 기록까지 모두 지워집니다. 기록을 남기려면 그만하기를 누르세요")) return;
+      if (!confirm(t("schedule.deleteAsk", { title: schedule.title }))) return;
       button.disabled = true;
       listErrorEl.textContent = "";
       try {
@@ -356,7 +360,7 @@
         if (error) throw error;
         // 정책에 막히면 오류 없이 0줄이 삭제된다
         if (!data || data.length === 0) {
-          listErrorEl.textContent = "권한이 없습니다";
+          listErrorEl.textContent = t("common.youDonTHave");
           button.disabled = false;
           return;
         }
@@ -368,7 +372,7 @@
         renderList();
         loadHistory(); // 지운 일정의 완료 기록도 함께 지워지므로 그래프를 다시 불러온다
       } catch (err) {
-        listErrorEl.textContent = errorMessage(err, "삭제에 실패했어요");
+        listErrorEl.textContent = errorMessage(err, t("common.couldNotDelete2"));
         button.disabled = false;
       }
     }
@@ -379,7 +383,7 @@
       week = thisWeek();
       weekErrorEl.textContent = "";
       listErrorEl.textContent = "";
-      weekStatusEl.textContent = "불러오는 중...";
+      weekStatusEl.textContent = t("common.loading");
       try {
         const [scheduleResult, doneResult] = await Promise.all([
           supabaseClient
@@ -407,7 +411,7 @@
       } catch (err) {
         if (myLoad !== loadId) return;
         weekStatusEl.textContent = "";
-        weekErrorEl.textContent = errorMessage(err, "일정을 불러오지 못했어요");
+        weekErrorEl.textContent = errorMessage(err, t("schedule.couldNotLoadSchedules"));
       }
     }
 
@@ -443,12 +447,12 @@
         } else {
           const count = historyCounts.get(date) || 0;
           cell.className = "history-cell level-" + levelOf(count);
-          cell.title = date + " · 완료 " + count + "개"; // 마우스를 올리면 보인다
+          cell.title = t("schedule.doneCount", { date, n: count }); // 마우스를 올리면 보인다
         }
         cells.push(cell);
       }
       document.getElementById("historyGrid").replaceChildren(...cells);
-      document.getElementById("streak").textContent = "연속 " + streakDays() + "일";
+      document.getElementById("streak").textContent = t("schedule.streak", { n: streakDays() });
     }
 
     // 체크하거나 풀었을 때 그 날짜의 개수만 바꾸고 다시 그린다
@@ -487,7 +491,7 @@
         renderHistory();
       } catch (err) {
         if (myLoad !== historyLoadId) return;
-        errorEl.textContent = errorMessage(err, "완료 기록을 불러오지 못했어요");
+        errorEl.textContent = errorMessage(err, t("schedule.couldNotLoadCompletion"));
       }
     }
 
@@ -504,22 +508,22 @@
       const time = timeInput.value;
       const days = [...form.querySelectorAll('input[name="day"]:checked')].map((el) => el.value);
       if (!title) {
-        showResult("제목을 입력해주세요", false);
+        showResult(t("common.pleaseEnterATitle"), false);
         titleInput.focus();
         return;
       }
       if (!time) {
-        showResult("시간을 입력해주세요", false);
+        showResult(t("schedule.pleaseEnterATime"), false);
         timeInput.focus();
         return;
       }
       if (days.length === 0) {
-        showResult("요일을 하나 이상 골라주세요", false);
+        showResult(t("schedule.pleaseChooseAtLeast"), false);
         return;
       }
 
       submitBtn.disabled = true;
-      showResult("저장 중...", true);
+      showResult(t("common.saving"), true);
       try {
         // days는 "1,3,5"처럼 쉼표로 잇는다. user_id는 보내지 않는다 (데이터베이스가 자동으로 채운다)
         const { error } = await supabaseClient
@@ -527,10 +531,10 @@
           .insert({ title: title, time: time, days: days.join(",") });
         if (error) throw error;
         form.reset();
-        showResult("추가했어요", true);
+        showResult(t("schedule.added"), true);
         await loadAll();
       } catch (err) {
-        showResult(errorMessage(err, "저장에 실패했어요"), false);
+        showResult(errorMessage(err, t("common.couldNotSave2")), false);
       }
       submitBtn.disabled = false;
       titleInput.focus();

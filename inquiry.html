@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -13,42 +14,45 @@
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>문의하기</title>
+  <title data-i18n="hero.ctaInquiry">문의하기</title>
 </head>
 <body class="page-notice-write">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <nav class="site-nav">
-      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
-      <a href="login.html" id="authLink">로그인</a>
-      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <a href="mypage.html" id="myPageLink" hidden data-i18n="nav.mypage">마이페이지</a>
+      <a href="login.html" id="authLink" data-i18n="nav.login">로그인</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
       <div class="menu-panel" id="menuPanel" hidden>
-        <a href="notice.html">공지사항</a>
-        <a href="board.html">자유게시판</a>
-        <a href="booking.html">상담 신청</a>
-        <a href="materials.html">자료실</a>
-        <a href="vote.html">투표</a>
-        <a href="chat.html">채팅</a>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+        <a href="board.html" data-i18n="common.freeBoard">자유게시판</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
       </div>
     </nav>
   </header>
   <main>
-    <h1>문의하기</h1>
+    <h1 data-i18n="hero.ctaInquiry">문의하기</h1>
     <!-- novalidate: 브라우저 기본 말풍선 대신 아래 오류 문구를 보여준다 -->
     <form class="write-card" id="inquiryForm" novalidate>
       <div>
-        <label for="name">이름</label>
+        <label for="name" data-i18n="contact.name">이름</label>
         <input type="text" id="name" required maxlength="50" autocomplete="name">
       </div>
       <div>
-        <label for="contact">연락처</label>
-        <input type="text" id="contact" maxlength="100" placeholder="전화번호 또는 이메일">
+        <label for="contact" data-i18n="common.contact">연락처</label>
+        <input type="text" id="contact" maxlength="100" placeholder="전화번호 또는 이메일" data-i18n-attr="placeholder:inquiry.phoneNumberOrEmail">
       </div>
       <div>
-        <label for="content">문의 내용</label>
+        <label for="content" data-i18n="common.inquiry">문의 내용</label>
         <textarea id="content" rows="8" required></textarea>
       </div>
-      <button type="submit" id="submitBtn">제출</button>
+      <button type="submit" id="submitBtn" data-i18n="inquiry.submit">제출</button>
       <p id="result" aria-live="polite"></p>
     </form>
   </main>
@@ -80,7 +84,7 @@
         const { data } = await supabaseClient.auth.getSession();
         updateTheme(data && data.session);
         if (data && data.session) {
-          authLink.textContent = "로그아웃";
+          authLink.textContent = t("nav.logout");
           authLink.dataset.loggedIn = "true";
           document.getElementById("myPageLink").hidden = false;
         }
@@ -124,13 +128,13 @@
       const contact = contactInput.value.trim();
       const content = contentInput.value.trim();
       if (!name || !content) {
-        showResult("내용을 입력해주세요", false);
+        showResult(t("common.pleaseEnterTheContent"), false);
         (name ? contentInput : nameInput).focus();
         return;
       }
 
       setSaving(true);
-      showResult("제출 중...", true);
+      showResult(t("inquiry.submitting"), true);
       try {
         const receiptNo = makeReceiptNo();
         // .select()를 붙이지 않는다: 이 테이블은 관리자만 읽을 수 있어, 결과를 돌려받으려 하면 저장까지 실패한다
@@ -144,14 +148,14 @@
           sessionStorage.setItem("inquiryReceipt", JSON.stringify({ name: name, receiptNo: receiptNo }));
         } catch (storageErr) {
           // 저장소를 쓸 수 없으면 이동하지 않고 여기서 알려준다 (문의는 이미 저장되었다)
-          showResult(name + "님, 문의가 접수되었습니다. 접수번호: " + receiptNo, true);
+          showResult(t("inquiry.received", { name, no: receiptNo }), true);
           setSaving(false);
           return;
         }
         location.href = "inquiry-result.html"; // 이동하는 동안 버튼은 계속 잠가 둔다
         return;
       } catch (err) {
-        showResult("제출에 실패했어요: " + err.message, false);
+        showResult(t("inquiry.couldNotSubmit") + err.message, false);
       }
       setSaving(false);
     });

@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -15,56 +16,59 @@
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>자료 관리</title>
+  <title data-i18n="common.resourceAdmin">자료 관리</title>
 </head>
 <!-- 표 모양은 문의 관리 화면(page-admin-inquiries)의 스타일을 함께 쓴다 -->
 <body class="page-admin-inquiries page-admin-materials">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <nav class="site-nav">
-      <a href="mypage.html">마이페이지</a>
-      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <a href="mypage.html" data-i18n="nav.mypage">마이페이지</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
       <div class="menu-panel" id="menuPanel" hidden>
-        <a href="notice.html">공지사항</a>
-        <a href="board.html">자유게시판</a>
-        <a href="booking.html">상담 신청</a>
-        <a href="materials.html">자료실</a>
-        <a href="vote.html">투표</a>
-        <a href="chat.html">채팅</a>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+        <a href="board.html" data-i18n="common.freeBoard">자유게시판</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
       </div>
     </nav>
   </header>
   <main>
-    <h1>자료 관리</h1>
+    <h1 data-i18n="common.resourceAdmin">자료 관리</h1>
 
-    <h2>자료 등록</h2>
+    <h2 data-i18n="admin-materials.addAResource">자료 등록</h2>
     <!-- novalidate: 브라우저 기본 말풍선 대신 아래 오류 문구를 보여준다 -->
     <form class="material-form" id="materialForm" novalidate>
-      <label for="title">제목</label>
+      <label for="title" data-i18n="common.title">제목</label>
       <input type="text" id="title" maxlength="200">
-      <label for="description">설명</label>
+      <label for="description" data-i18n="admin-materials.description">설명</label>
       <textarea id="description" rows="4"></textarea>
-      <label for="url">다운로드 주소</label>
+      <label for="url" data-i18n="admin-materials.downloadUrl">다운로드 주소</label>
       <input type="url" id="url" placeholder="https://">
-      <button type="submit" id="submitBtn">등록</button>
+      <button type="submit" id="submitBtn" data-i18n="common.add">등록</button>
       <p class="form-result" id="result" aria-live="polite"></p>
     </form>
 
-    <h2>자료 요청</h2>
+    <h2 data-i18n="admin-materials.resourceRequests">자료 요청</h2>
     <p class="table-status error" id="actionStatus" role="alert" hidden></p>
     <div class="table-wrap">
       <table class="inquiry-table">
         <thead>
           <tr>
-            <th scope="col">자료 제목</th>
-            <th scope="col">요청 이유</th>
-            <th scope="col">상태</th>
+            <th scope="col" data-i18n="admin-materials.resourceTitle">자료 제목</th>
+            <th scope="col" data-i18n="common.reasonForRequest">요청 이유</th>
+            <th scope="col" data-i18n="common.status">상태</th>
           </tr>
         </thead>
         <tbody id="requestRows"></tbody>
       </table>
     </div>
-    <p class="table-status" id="requestStatus" aria-live="polite">불러오는 중...</p>
+    <p class="table-status" id="requestStatus" aria-live="polite" data-i18n="common.loading">불러오는 중...</p>
   </main>
 
   <script>
@@ -84,7 +88,7 @@
       "승인": { key: "approved", korean: true }, approved: { key: "approved", korean: false },
       "거절": { key: "rejected", korean: true }, rejected: { key: "rejected", korean: false }
     };
-    const STATUS_LABEL = { pending: "대기", approved: "승인", rejected: "거절" };
+    const STATUS_LABEL = { pending: t("common.pending"), approved: t("common.approve"), rejected: t("common.reject") };
     let loadRequestId = 0; // 늦게 도착한 이전 조회 결과를 버리기 위한 번호
 
     // ----- 자료 등록 -----
@@ -133,9 +137,9 @@
         if (fileError) throw fileError;
       } catch (err) {
         const removed = await removeMaterial(material.id);
-        throw new Error("다운로드 주소 저장에 실패했어요: " + err.message + (removed
-          ? " (등록하던 자료는 지웠어요)"
-          : " (등록하던 자료(번호 " + material.id + ")를 지우지 못했어요. Supabase에서 직접 지워주세요)"));
+        throw new Error(t("admin-materials.couldNotSaveThe") + err.message + (removed
+          ? t("admin-materials.theResourceBeingAdded")
+          : t("admin-materials.theResourceBeingAdded2") + material.id + t("admin-materials.couldNotBeRemoved")));
       }
     }
 
@@ -147,24 +151,24 @@
       const description = descriptionInput.value.trim();
       const url = urlInput.value.trim();
       if (!title || !description || !url) {
-        showResult("제목, 설명, 다운로드 주소를 모두 입력해주세요", false);
+        showResult(t("admin-materials.pleaseEnterATitle"), false);
         (!title ? titleInput : !description ? descriptionInput : urlInput).focus();
         return;
       }
       if (!isHttpsUrl(url)) {
-        showResult("다운로드 주소는 https:// 로 시작해야 합니다", false);
+        showResult(t("admin-materials.theDownloadUrlMust"), false);
         urlInput.focus();
         return;
       }
 
       setSaving(true);
-      showResult("등록 중...", true);
+      showResult(t("common.adding"), true);
       try {
         await saveMaterial(title, description, url);
         form.reset();
-        showResult("등록했어요", true);
+        showResult(t("admin-materials.added"), true);
       } catch (err) {
-        showResult("등록에 실패했어요. " + err.message, false);
+        showResult(t("admin-materials.couldNotAddIt") + err.message, false);
       }
       setSaving(false);
     });
@@ -207,9 +211,9 @@
           .select();
         if (error) throw error;
         // 정책에 막히면 오류 없이 0줄이 수정되므로, 실제로 바뀐 요청이 있는지 확인한다
-        if (!data || data.length === 0) showActionError("권한이 없습니다");
+        if (!data || data.length === 0) showActionError(t("common.youDonTHave"));
       } catch (err) {
-        showActionError("상태 변경에 실패했어요: " + err.message);
+        showActionError(t("common.couldNotChangeThe") + err.message);
       }
       await loadRequests(); // 실패했어도 최신 상태를 보여준다
       setButtonsDisabled(false);
@@ -245,9 +249,9 @@
       const actions = document.createElement("div");
       actions.className = "booking-actions";
       if (key === "pending") {
-        actions.append(makeButton("승인", request, "approved"), makeButton("거절", request, "rejected"));
+        actions.append(makeButton(t("common.approve"), request, "approved"), makeButton(t("common.reject"), request, "rejected"));
       } else if (key === "approved") {
-        actions.append(makeButton("승인 취소", request, "rejected"));
+        actions.append(makeButton(t("common.cancelApproval"), request, "rejected"));
       }
       if (actions.children.length) statusTd.appendChild(actions);
       tr.appendChild(statusTd);
@@ -269,12 +273,12 @@
         const fragment = document.createDocumentFragment();
         requests.forEach((request) => fragment.appendChild(makeRow(request, titles)));
         rowsEl.replaceChildren(fragment);
-        statusEl.textContent = "자료 요청이 없습니다";
+        statusEl.textContent = t("admin-materials.thereAreNoResource");
         statusEl.classList.remove("error");
         statusEl.hidden = requests.length > 0;
       } catch (err) {
         if (myRequest !== loadRequestId) return;
-        statusEl.textContent = "자료 요청을 불러오지 못했어요: " + err.message;
+        statusEl.textContent = t("admin-materials.couldNotLoadResource") + err.message;
         statusEl.classList.add("error");
         statusEl.hidden = false;
       }
@@ -286,7 +290,7 @@
         const { data } = await supabaseClient.auth.getSession();
         const session = data && data.session;
         updateTheme(session);
-        if (!session || !(await isAdmin(supabaseClient, session.user.id))) throw new Error("접근 불가");
+        if (!session || !(await isAdmin(supabaseClient, session.user.id))) throw new Error(t("common.accessDenied"));
       } catch (err) {
         location.replace("index.html"); // 화면은 숨겨진 채로 이동
         return;

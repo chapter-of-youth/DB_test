@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -11,7 +12,6 @@
   <script src="theme.js"></script>
   <script src="grade.js"></script>
   <script src="admin.js"></script>
-  <script src="i18n.js"></script>
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
@@ -19,14 +19,14 @@
 </head>
 <body class="page-home">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <div class="header-right">
       <span class="welcome" id="welcome" hidden></span>
       <nav class="site-nav">
         <a href="mypage.html" id="myPageLink" data-i18n="nav.mypage" hidden>마이페이지</a>
         <a href="login.html" id="authLink" data-i18n="nav.login">로그인</a>
-        <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
-        <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
+        <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+        <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language" data-i18n-attr="aria-label:index.switchLanguage"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
         <div class="menu-panel" id="menuPanel" hidden>
           <a href="notice.html" data-i18n="menu.notice">공지사항</a>
           <a href="qna.html" data-i18n="menu.qna">Q&amp;A</a>
@@ -34,6 +34,8 @@
           <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
           <a href="materials.html" data-i18n="menu.materials">자료실</a>
           <a href="vote.html" data-i18n="menu.vote">투표</a>
+          <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+          <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
           <a href="chat.html" data-i18n="menu.chat">채팅</a>
           <a href="#contact" data-i18n="menu.contact">Contact</a>
         </div>
@@ -55,7 +57,7 @@
     <section class="recent-notices">
       <h2 data-i18n="section.recent">최근 공지사항</h2>
       <ul class="recent-list" id="recentNotices"></ul>
-      <p class="recent-status" id="recentStatus" aria-live="polite">불러오는 중...</p>
+      <p class="recent-status" id="recentStatus" aria-live="polite" data-i18n="common.loading">불러오는 중...</p>
     </section>
 
     <section class="contact" id="contact" aria-labelledby="contactTitle">
@@ -68,7 +70,7 @@
         <input type="email" id="contactEmail" name="email" autocomplete="email">
         <label for="contactMessage" data-i18n="contact.message">메시지</label>
         <textarea id="contactMessage" name="message" rows="5" maxlength="1000"></textarea>
-        <span class="contact-count" id="contactCount" aria-live="off">0 / 1000자</span>
+        <span class="contact-count" id="contactCount" aria-live="off" data-i18n="index.01000Chars">0 / 1000자</span>
         <input type="checkbox" name="botcheck" id="contactBotcheck" tabindex="-1" autocomplete="off" style="display:none">
         <button type="submit" class="contact-btn" data-i18n="contact.send">보내기</button>
       </form>
@@ -133,7 +135,7 @@
         if (error) throw error;
 
         if (!data || data.length === 0) {
-          statusEl.textContent = "아직 등록된 공지사항이 없습니다";
+          statusEl.textContent = t("index.noNoticesYet");
           return;
         }
         data.forEach((n) => {
@@ -152,7 +154,7 @@
         });
         statusEl.hidden = true;
       } catch (err) {
-        statusEl.textContent = "공지사항을 불러오지 못했어요: " + err.message;
+        statusEl.textContent = t("common.couldNotLoadNotices") + err.message;
         statusEl.classList.add("error");
       }
     })();
@@ -162,17 +164,16 @@
         const { data } = await supabaseClient.auth.getSession();
         updateTheme(data && data.session);
         if (data && data.session) {
-          authLink.dataset.i18n = "nav.logout";
-          applyI18n();
+          authLink.textContent = t("nav.logout");
           authLink.dataset.loggedIn = "true";
           document.getElementById("myPageLink").hidden = false;
           const meta = data.session.user.user_metadata || {};
           const welcome = document.getElementById("welcome");
-          welcome.textContent = (meta.name || "회원") + "님 환영합니다";
+          welcome.textContent = t("index.welcome", { name: meta.name || t("index.member") });
           welcome.hidden = false;
           const userId = data.session.user.id;
           getExcellentUsers(supabaseClient, [userId]).then((excellent) => { // grade.js
-            welcome.textContent = withCrown(meta.name || "회원", userId, excellent) + "님 환영합니다";
+            welcome.textContent = t("index.welcome", { name: withCrown(meta.name || t("index.member"), userId, excellent) });
           });
 
           // 생년월일(YYYY-MM-DD)의 월-일이 오늘과 같으면 생일 축하 메시지를 보여준다
@@ -214,7 +215,6 @@
       }
       messageEl.addEventListener("input", updateCount);
       updateCount();
-      document.addEventListener("langchange", updateCount);
 
       form.addEventListener("submit", async (e) => {
         e.preventDefault();

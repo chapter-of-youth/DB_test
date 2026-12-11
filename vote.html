@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -13,42 +14,47 @@
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>투표</title>
+  <title data-i18n="menu.vote">투표</title>
 </head>
 <body class="page-vote">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <nav class="site-nav">
-      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
-      <a href="login.html" id="authLink">로그인</a>
-      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <a href="mypage.html" id="myPageLink" hidden data-i18n="nav.mypage">마이페이지</a>
+      <a href="login.html" id="authLink" data-i18n="nav.login">로그인</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
       <div class="menu-panel" id="menuPanel" hidden>
-        <a href="notice.html">공지사항</a>
-        <a href="board.html">자유게시판</a>
-        <a href="booking.html">상담 신청</a>
-        <a href="materials.html">자료실</a>
-        <a href="vote.html">투표</a>
-        <a href="chat.html">채팅</a>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+        <a href="board.html" data-i18n="common.freeBoard">자유게시판</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
       </div>
     </nav>
   </header>
   <main>
-    <h1>점심 메뉴 뭐 먹을까</h1>
-    <section class="vote-card" aria-label="투표하기">
+    <h1 data-i18n="vote.whatSForLunch">점심 메뉴 뭐 먹을까</h1>
+    <section class="vote-card" aria-label="투표하기" data-i18n-attr="aria-label:vote.vote">
       <div class="vote-options" id="voteOptions" hidden></div>
-      <p class="vote-message" id="voteMessage" aria-live="polite">불러오는 중...</p>
+      <p class="vote-message" id="voteMessage" aria-live="polite" data-i18n="common.loading">불러오는 중...</p>
       <p class="vote-error" id="voteError" role="alert"></p>
     </section>
     <section class="vote-card">
-      <h2>투표 결과</h2>
+      <h2 data-i18n="vote.results">투표 결과</h2>
       <ul class="result-list" id="resultList"></ul>
-      <p class="result-status" id="resultStatus" aria-live="polite">불러오는 중...</p>
+      <p class="result-status" id="resultStatus" aria-live="polite" data-i18n="common.loading">불러오는 중...</p>
     </section>
   </main>
 
   <script>
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-    const OPTIONS = ["한식", "중식", "양식", "분식"];
+    const OPTIONS = ["한식", "중식", "양식", "분식"]; // DB에 저장되는 값 (바꾸지 않는다)
+    const OPTION_KEYS = { "한식": "vote.opt.korean", "중식": "vote.opt.chinese", "양식": "vote.opt.western", "분식": "vote.opt.snack" };
+    const optionLabel = (option) => t(OPTION_KEYS[option]); // 화면에 보이는 글자
     const authLink = document.getElementById("authLink");
     const optionsEl = document.getElementById("voteOptions");
     const messageEl = document.getElementById("voteMessage");
@@ -76,7 +82,7 @@
 
     function showVoted(option) {
       optionsEl.hidden = true;
-      showMessage("이미 투표하셨습니다 (내 선택: " + option + ")");
+      showMessage(t("vote.alreadyWith", { option: optionLabel(option) }));
     }
 
     // votes에서 내 표를 가져온다. user_id로 거르지 않는다: 데이터베이스 규칙(RLS)이 내 것만 보내준다
@@ -95,7 +101,7 @@
       if (saving) return; // 저장 중 중복 투표 방지
       setSaving(true);
       errorEl.textContent = "";
-      showMessage("저장 중...");
+      showMessage(t("common.saving"));
       try {
         // option만 보낸다 (user_id는 데이터베이스가 자동으로 채운다)
         const { error } = await supabaseClient.from("votes").insert({ option: option });
@@ -105,7 +111,7 @@
         if (String(err.message).includes("votes_user_id_key")) {
           // 다른 탭 등에서 이미 투표한 경우: 실제로 고른 항목을 확인해 보여준다
           optionsEl.hidden = true;
-          showMessage("이미 투표하셨습니다");
+          showMessage(t("vote.youVeAlreadyVoted"));
           try {
             const mine = await fetchMyVote();
             if (mine) showVoted(mine);
@@ -114,7 +120,7 @@
           }
         } else {
           showMessage("");
-          errorEl.textContent = "투표에 실패했어요: " + err.message;
+          errorEl.textContent = t("vote.couldNotVote") + err.message;
           setSaving(false);
           return;
         }
@@ -127,7 +133,7 @@
         const button = document.createElement("button");
         button.type = "button";
         button.className = "vote-btn";
-        button.textContent = option;
+        button.textContent = optionLabel(option);
         button.addEventListener("click", () => vote(option));
         return button;
       }));
@@ -147,11 +153,11 @@
       if (!session) {
         const link = document.createElement("a");
         link.href = "login.html";
-        link.textContent = "로그인 후 투표할 수 있습니다";
+        link.textContent = t("vote.logInToVote");
         messageEl.replaceChildren(link);
         return;
       }
-      authLink.textContent = "로그아웃";
+      authLink.textContent = t("nav.logout");
       authLink.dataset.loggedIn = "true";
       document.getElementById("myPageLink").hidden = false;
       try {
@@ -160,7 +166,7 @@
         else showButtons();
       } catch (err) {
         showMessage("");
-        errorEl.textContent = "내 투표를 확인하지 못했어요. 새로고침해주세요: " + err.message;
+        errorEl.textContent = t("vote.couldNotCheckYour") + err.message;
       }
     }
 
@@ -172,10 +178,10 @@
       head.className = "result-head";
       const name = document.createElement("span");
       name.className = "result-name";
-      name.textContent = option;
+      name.textContent = optionLabel(option);
       const value = document.createElement("span");
       value.className = "result-value";
-      value.textContent = count + "표 (" + percent + "%)";
+      value.textContent = t("vote.count", { n: count, p: percent });
       head.append(name, value);
       const bar = document.createElement("div");
       bar.className = "result-bar";
@@ -201,11 +207,11 @@
         });
         const total = [...counts.values()].reduce((sum, n) => sum + n, 0);
         resultListEl.replaceChildren(...OPTIONS.map((option) => makeResult(option, counts.get(option), total)));
-        resultStatusEl.textContent = "총 " + total + "표";
+        resultStatusEl.textContent = t("vote.total", { n: total });
         resultStatusEl.classList.remove("error");
       } catch (err) {
         if (myRequest !== resultRequestId) return;
-        resultStatusEl.textContent = "결과를 불러오지 못했어요: " + err.message;
+        resultStatusEl.textContent = t("vote.couldNotLoadResults") + err.message;
         resultStatusEl.classList.add("error");
       }
     }

@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -15,43 +16,46 @@
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>문의 관리</title>
+  <title data-i18n="common.inquiryAdmin">문의 관리</title>
 </head>
 <body class="page-admin-inquiries">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <nav class="site-nav">
-      <a href="mypage.html">마이페이지</a>
-      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <a href="mypage.html" data-i18n="nav.mypage">마이페이지</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
       <div class="menu-panel" id="menuPanel" hidden>
-        <a href="notice.html">공지사항</a>
-        <a href="board.html">자유게시판</a>
-        <a href="booking.html">상담 신청</a>
-        <a href="materials.html">자료실</a>
-        <a href="vote.html">투표</a>
-        <a href="chat.html">채팅</a>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+        <a href="board.html" data-i18n="common.freeBoard">자유게시판</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
       </div>
     </nav>
   </header>
   <main>
-    <h1>문의 관리</h1>
+    <h1 data-i18n="common.inquiryAdmin">문의 관리</h1>
     <p class="table-status error" id="actionStatus" role="alert" hidden></p>
     <div class="table-wrap">
       <table class="inquiry-table">
         <thead>
           <tr>
-            <th scope="col">접수번호</th>
-            <th scope="col">이름</th>
-            <th scope="col">연락처</th>
-            <th scope="col">문의 내용</th>
-            <th scope="col">접수일</th>
-            <th scope="col">상태</th>
+            <th scope="col" data-i18n="admin-inquiries.receiptNo">접수번호</th>
+            <th scope="col" data-i18n="contact.name">이름</th>
+            <th scope="col" data-i18n="common.contact">연락처</th>
+            <th scope="col" data-i18n="common.inquiry">문의 내용</th>
+            <th scope="col" data-i18n="admin-inquiries.received">접수일</th>
+            <th scope="col" data-i18n="common.status">상태</th>
           </tr>
         </thead>
         <tbody id="inquiryRows"></tbody>
       </table>
     </div>
-    <p class="table-status" id="inquiryStatus" aria-live="polite">불러오는 중...</p>
+    <p class="table-status" id="inquiryStatus" aria-live="polite" data-i18n="common.loading">불러오는 중...</p>
   </main>
 
   <script>
@@ -106,13 +110,13 @@
         if (error) throw error;
         // 정책에 막히면 오류 없이 0건이 수정되므로, 실제로 바뀐 문의가 있는지 확인한다
         if (!data || data.length === 0) {
-          showActionError("권한이 없습니다");
+          showActionError(t("common.youDonTHave"));
           btn.disabled = false;
           return;
         }
         await loadInquiries();
       } catch (err) {
-        showActionError("상태 변경에 실패했어요: " + err.message);
+        showActionError(t("common.couldNotChangeThe") + err.message);
         btn.disabled = false;
       }
     }
@@ -136,14 +140,14 @@
 
       const statusTd = document.createElement("td");
       const label = document.createElement("span");
-      label.textContent = status;
+      label.textContent = status === WAITING ? t("status.waiting") : status === DONE ? t("status.done") : status;
       statusTd.appendChild(label);
       if (status === WAITING || status === DONE) {
         const waiting = status === WAITING;
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "status-btn";
-        btn.textContent = waiting ? "답변완료로 바꾸기" : "되돌리기";
+        btn.textContent = waiting ? t("admin-inquiries.markAsAnswered") : t("admin-inquiries.undo");
         btn.addEventListener("click", () => changeStatus(inquiry, waiting ? DONE : WAITING, btn));
         statusTd.appendChild(btn);
       }
@@ -162,12 +166,12 @@
         const fragment = document.createDocumentFragment();
         rows.forEach((inquiry) => fragment.appendChild(makeRow(inquiry)));
         rowsEl.replaceChildren(fragment);
-        statusEl.textContent = "접수된 문의가 없습니다";
+        statusEl.textContent = t("admin-inquiries.thereAreNoInquiries");
         statusEl.classList.remove("error");
         statusEl.hidden = rows.length > 0;
       } catch (err) {
         if (myRequest !== loadRequestId) return;
-        statusEl.textContent = "문의를 불러오지 못했어요: " + err.message;
+        statusEl.textContent = t("admin-inquiries.couldNotLoadInquiries") + err.message;
         statusEl.classList.add("error");
         statusEl.hidden = false;
       }
@@ -179,7 +183,7 @@
         const { data } = await supabaseClient.auth.getSession();
         const session = data && data.session;
         updateTheme(session);
-        if (!session || !(await isAdmin(supabaseClient, session.user.id))) throw new Error("접근 불가");
+        if (!session || !(await isAdmin(supabaseClient, session.user.id))) throw new Error(t("common.accessDenied"));
       } catch (err) {
         location.replace("index.html"); // 화면은 숨겨진 채로 이동
         return;

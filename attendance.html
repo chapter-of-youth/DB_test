@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -14,47 +15,50 @@
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>출석체크</title>
+  <title data-i18n="attendance.attendanceCheck">출석체크</title>
 </head>
 <body class="page-attendance">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <nav class="site-nav">
-      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
-      <a href="login.html" id="loginLink">로그인</a>
-      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <a href="mypage.html" id="myPageLink" hidden data-i18n="nav.mypage">마이페이지</a>
+      <a href="login.html" id="loginLink" data-i18n="nav.login">로그인</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
       <div class="menu-panel" id="menuPanel" hidden>
-        <a href="notice.html">공지사항</a>
-        <a href="board.html">자유게시판</a>
-        <a href="booking.html">상담 신청</a>
-        <a href="materials.html">자료실</a>
-        <a href="vote.html">투표</a>
-        <a href="chat.html">채팅</a>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+        <a href="board.html" data-i18n="common.freeBoard">자유게시판</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
       </div>
     </nav>
   </header>
   <main>
-    <h1>출석체크</h1>
+    <h1 data-i18n="attendance.attendanceCheck">출석체크</h1>
 
     <!-- 선생님 화면: 주소에 ?room= 이 없을 때 -->
     <section id="teacherView" hidden>
       <div class="attend-card qr-card">
-        <p class="room-label">방 번호 <strong id="roomCode"></strong></p>
-        <div class="qr" id="qr" aria-label="출석 QR코드"></div>
-        <a class="student-link" id="studentLink" href="#" target="_blank" rel="noopener">학생 화면 새 탭으로 열기</a>
-        <button type="button" class="secondary-btn" id="newRoomBtn">새 방 만들기</button>
+        <p class="room-label"><span data-i18n="attendance.roomNumber">방 번호</span> <strong id="roomCode"></strong></p>
+        <div class="qr" id="qr" aria-label="출석 QR코드" data-i18n-attr="aria-label:attendance.attendanceQrCode"></div>
+        <a class="student-link" id="studentLink" href="#" target="_blank" rel="noopener" data-i18n="attendance.openTheStudentPage">학생 화면 새 탭으로 열기</a>
+        <button type="button" class="secondary-btn" id="newRoomBtn" data-i18n="attendance.createANewRoom">새 방 만들기</button>
       </div>
 
       <section class="roster">
-        <h2>출석 명단 <span id="count">0명</span></h2>
-        <p class="attend-status" id="teacherStatus" aria-live="polite">연결 중...</p>
+        <h2><span data-i18n="attendance.attendanceList">출석 명단</span> <span id="count" data-i18n="attendance.0People">0명</span></h2>
+        <p class="attend-status" id="teacherStatus" aria-live="polite" data-i18n="common.connecting">연결 중...</p>
         <table class="roster-table">
           <thead>
-            <tr><th scope="col">이름</th><th scope="col">출석 시간</th></tr>
+            <tr><th scope="col" data-i18n="contact.name">이름</th><th scope="col" data-i18n="attendance.checkedInAt">출석 시간</th></tr>
           </thead>
           <tbody id="rosterBody"></tbody>
         </table>
-        <p class="roster-empty" id="rosterEmpty">아직 출석한 사람이 없습니다</p>
+        <p class="roster-empty" id="rosterEmpty" data-i18n="attendance.nobodyHasCheckedIn">아직 출석한 사람이 없습니다</p>
       </section>
     </section>
 
@@ -62,10 +66,10 @@
     <section id="studentView" hidden>
       <!-- novalidate: 브라우저 기본 말풍선 대신 아래 결과 문구를 보여준다 -->
       <form class="attend-card" id="checkinForm" novalidate>
-        <p class="room-label">방 번호 <strong id="studentRoomCode"></strong></p>
-        <label for="name">이름</label>
+        <p class="room-label"><span data-i18n="attendance.roomNumber">방 번호</span> <strong id="studentRoomCode"></strong></p>
+        <label for="name" data-i18n="contact.name">이름</label>
         <input type="text" id="name" maxlength="30" autocomplete="name">
-        <button type="submit" class="submit-btn" id="checkinBtn">출석</button>
+        <button type="submit" class="submit-btn" id="checkinBtn" data-i18n="common.attendance">출석</button>
         <p class="form-result" id="result" aria-live="polite"></p>
       </form>
     </section>
@@ -85,7 +89,7 @@
     function timeText(at) {
       const date = new Date(at);
       if (isNaN(date)) return "";
-      return date.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      return date.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     }
 
     // ----- 선생님 화면 -----
@@ -109,7 +113,7 @@
         tr.append(nameTd, timeTd);
         bodyEl.prepend(tr); // 최신 출석이 위로 쌓인다
         count++;
-        countEl.textContent = count + "명";
+        countEl.textContent = t("attendance.people", { n: count });
         emptyEl.hidden = true;
       }
 
@@ -126,9 +130,9 @@
 
         bodyEl.replaceChildren();
         count = 0;
-        countEl.textContent = "0명";
+        countEl.textContent = t("attendance.0People");
         emptyEl.hidden = false;
-        statusEl.textContent = "연결 중...";
+        statusEl.textContent = t("common.connecting");
 
         const current = supabaseClient.channel("attend-" + room);
         channel = current;
@@ -141,12 +145,12 @@
           .subscribe((status) => {
             if (channel !== current) return;
             if (status === "SUBSCRIBED") statusEl.textContent = "";
-            else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") statusEl.textContent = "연결이 끊겼어요. 다시 연결하는 중...";
+            else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") statusEl.textContent = t("common.disconnectedReconnecting");
           });
       }
 
       document.getElementById("newRoomBtn").addEventListener("click", () => {
-        if (count > 0 && !confirm("새 방을 만들면 지금 출석 명단이 지워집니다. 계속할까요?")) return;
+        if (count > 0 && !confirm(t("attendance.creatingANewRoom"))) return;
         openRoom();
       });
       document.getElementById("teacherView").hidden = false;
@@ -180,12 +184,12 @@
         if (button.disabled) return; // 보내는 중 중복 출석 방지
         const name = nameInput.value.trim();
         if (!name) {
-          showResult("이름을 입력해주세요", false);
+          showResult(t("contact.errName"), false);
           nameInput.focus();
           return;
         }
         if (!subscribed) {
-          showResult("연결 중입니다", false);
+          showResult(t("common.connecting2"), false);
           return;
         }
         button.disabled = true;
@@ -195,10 +199,10 @@
             event: "checkin",
             payload: { name: name, at: new Date().toISOString() }
           });
-          if (result !== "ok") throw new Error(result === "timed out" ? "응답 시간이 지났어요" : String(result));
-          showResult(name + " 님 출석했습니다", true);
+          if (result !== "ok") throw new Error(result === "timed out" ? t("common.theRequestTimedOut") : String(result));
+          showResult(t("attendance.checkedIn", { name }), true);
         } catch (err) {
-          showResult("출석하지 못했어요: " + err.message, false);
+          showResult(t("attendance.couldNotCheckIn") + err.message, false);
         }
         button.disabled = false;
       });
@@ -226,7 +230,7 @@
     } else {
       const p = document.createElement("p");
       p.className = "form-result";
-      p.textContent = "방 번호가 올바르지 않습니다. QR코드를 다시 찍어주세요.";
+      p.textContent = t("attendance.theRoomNumberIs");
       document.querySelector("main").append(p);
     }
 

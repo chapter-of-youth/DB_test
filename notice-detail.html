@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -14,34 +15,37 @@
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>공지사항</title>
+  <title data-i18n="menu.notice">공지사항</title>
 </head>
 <body class="page-notice-detail">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <nav class="site-nav">
-      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
-      <a href="login.html" id="authLink">로그인</a>
-      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <a href="mypage.html" id="myPageLink" hidden data-i18n="nav.mypage">마이페이지</a>
+      <a href="login.html" id="authLink" data-i18n="nav.login">로그인</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
       <div class="menu-panel" id="menuPanel" hidden>
-        <a href="notice.html">공지사항</a>
-        <a href="booking.html">상담 신청</a>
-        <a href="materials.html">자료실</a>
-        <a href="vote.html">투표</a>
-        <a href="chat.html">채팅</a>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
       </div>
     </nav>
   </header>
   <main>
-    <a class="back-link" href="notice.html">&larr; 목록으로</a>
-    <p class="detail-status" id="detailStatus" aria-live="polite">불러오는 중...</p>
+    <a class="back-link" href="notice.html" data-i18n="common.backToList">&larr; 목록으로</a>
+    <p class="detail-status" id="detailStatus" aria-live="polite" data-i18n="common.loading">불러오는 중...</p>
     <article class="detail" id="detail" hidden>
       <h1 id="detailTitle"></h1>
       <p class="detail-meta"><span id="detailAuthor"></span> · <span id="detailDate"></span></p>
       <div class="detail-content" id="detailContent"></div>
-      <nav class="detail-nav" aria-label="이전 글 / 다음 글">
-        <a class="nav-btn" id="prevBtn" aria-disabled="true">&larr; 이전 글</a>
-        <a class="nav-btn" id="nextBtn" aria-disabled="true">다음 글 &rarr;</a>
+      <nav class="detail-nav" aria-label="이전 글 / 다음 글" data-i18n-attr="aria-label:common.previousNextPost">
+        <a class="nav-btn" id="prevBtn" aria-disabled="true" data-i18n="common.previous">&larr; 이전 글</a>
+        <a class="nav-btn" id="nextBtn" aria-disabled="true" data-i18n="common.next">다음 글 &rarr;</a>
       </nav>
     </article>
   </main>
@@ -67,7 +71,7 @@
         const { data } = await supabaseClient.auth.getSession();
         updateTheme(data && data.session);
         if (data && data.session) {
-          authLink.textContent = "로그아웃";
+          authLink.textContent = t("nav.logout");
           authLink.dataset.loggedIn = "true";
           document.getElementById("myPageLink").hidden = false;
         }
@@ -115,7 +119,7 @@
     const ADMIN_EMAIL = "wldudrha@naver.com";
 
     async function deletePost(post, btn) {
-      if (!confirm("정말 삭제하시겠습니까?")) return; // 취소하면 아무 일도 하지 않는다
+      if (!confirm(t("common.areYouSureYou"))) return; // 취소하면 아무 일도 하지 않는다
       btn.disabled = true;
       statusEl.hidden = true;
       try {
@@ -127,11 +131,11 @@
         if (error) throw error;
         // 정책에 막히면 오류 없이 0건이 삭제되므로, 실제로 지워진 글이 있는지 확인한다
         if (!data || data.length === 0) {
-          throw new Error("삭제된 글이 없습니다. 로그인 상태와 삭제 권한을 확인해주세요.");
+          throw new Error(t("notice-detail.noPostWasDeleted"));
         }
         location.href = "notice.html";
       } catch (err) {
-        showError("삭제에 실패했어요: " + err.message);
+        showError(t("common.couldNotDelete") + err.message);
         statusEl.hidden = false;
         btn.disabled = false;
       }
@@ -150,11 +154,11 @@
         const btn = document.createElement("a");
         btn.className = "edit-btn";
         btn.href = "notice-edit.html?id=" + encodeURIComponent(post.id);
-        btn.textContent = "수정";
+        btn.textContent = t("common.edit");
         const deleteBtn = document.createElement("button");
         deleteBtn.type = "button";
         deleteBtn.className = "delete-btn";
-        deleteBtn.textContent = "삭제";
+        deleteBtn.textContent = t("common.delete");
         deleteBtn.addEventListener("click", () => deletePost(post, deleteBtn));
         const actions = document.createElement("div");
         actions.className = "owner-actions";
@@ -173,7 +177,7 @@
     (async () => {
       const id = new URLSearchParams(location.search).get("id");
       if (!id) {
-        showError("잘못된 주소입니다.");
+        showError(t("common.thisAddressIsNot"));
         return;
       }
       try {
@@ -184,16 +188,16 @@
           .maybeSingle();
         if (error) throw error;
         if (!data) {
-          showError("존재하지 않는 글입니다.");
+          showError(t("common.thisPostDoesnT"));
           return;
         }
-        document.title = data.title + " - 공지사항";
+        document.title = data.title + t("notice-detail.notices");
         document.getElementById("detailTitle").textContent = data.title;
-        document.getElementById("detailAuthor").textContent = data.author_name || "이름 없음";
+        document.getElementById("detailAuthor").textContent = data.author_name || t("common.noName");
         document.getElementById("detailDate").textContent = formatDate(data.created_at);
         getExcellentUsers(supabaseClient, [data.user_id]).then((excellent) => { // grade.js
           document.getElementById("detailAuthor").textContent =
-            withCrown(data.author_name || "이름 없음", data.user_id, excellent);
+            withCrown(data.author_name || t("common.noName"), data.user_id, excellent);
         });
         document.getElementById("detailContent").textContent = data.content;
         statusEl.hidden = true;
@@ -201,7 +205,7 @@
         loadNeighbors(data.id);
         showOwnerButtons(data);
       } catch (err) {
-        showError("글을 불러오지 못했어요: " + err.message);
+        showError(t("common.couldNotLoadPosts") + err.message);
       }
     })();
   </script>

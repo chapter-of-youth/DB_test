@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <!-- 결과 카드의 "관련 작업물 보기" 버튼 주소. 여기만 바꾸면 된다 -->
+  <script>
+    const WORK_LINKS = {
+      typoPoster: "index.html",      // 타이포 포스터
+      mobileUI: "index.html",        // 모바일 UI
+      colorfulWeb: "index.html",     // 컬러풀 웹
+      minimalBranding: "index.html"  // 미니멀 브랜딩
+    };
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
+  <script src="theme.js"></script>
+  <script src="menu.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title data-i18n="recommend.title">작업 스타일 추천</title>
+</head>
+<body class="page-recommend">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
+    <nav class="site-nav">
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
+      <div class="menu-panel" id="menuPanel" hidden>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+        <a href="board.html" data-i18n="common.freeBoard">자유게시판</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <h1 data-i18n="recommend.title">작업 스타일 추천</h1>
+    <p class="recommend-lead" data-i18n="recommend.lead">질문 3개에 답하면 나에게 맞는 작업 스타일을 알려드려요.</p>
+
+    <section class="recommend-card" id="quiz">
+      <div class="recommend-progress">
+        <div class="recommend-bar" role="progressbar" aria-valuemin="0" aria-valuemax="3" id="progressBar">
+          <div class="recommend-fill" id="progressFill"></div>
+        </div>
+        <span class="recommend-step" id="progressText">1 / 3</span>
+      </div>
+      <h2 class="recommend-question" id="question" aria-live="polite"></h2>
+      <div class="recommend-options" id="options"></div>
+      <button type="button" class="recommend-plain" id="prevBtn" data-i18n="recommend.prev">이전</button>
+    </section>
+
+    <section class="recommend-card recommend-result" id="result" hidden>
+      <p class="recommend-kicker" data-i18n="recommend.resultLabel">추천 작업 스타일</p>
+      <h2 class="recommend-name" id="resultName"></h2>
+      <p class="recommend-desc" id="resultDesc"></p>
+      <a class="recommend-main" id="workLink" href="index.html" data-i18n="recommend.viewWork">관련 작업물 보기</a>
+      <div class="recommend-actions">
+        <button type="button" class="recommend-plain" id="againBtn" data-i18n="recommend.again">다시 하기</button>
+        <button type="button" class="recommend-plain" id="shareBtn" data-i18n="recommend.share">결과 공유</button>
+      </div>
+      <p class="recommend-toast" id="toast" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script>
+    // 질문 3개. 보기의 value가 아래 결정 순서에서 쓰인다
+    const QUESTIONS = [
+      { key: "mood", q: "recommend.q1", options: [["calm", "recommend.calm"], ["vivid", "recommend.vivid"]] },
+      { key: "screen", q: "recommend.q2", options: [["mobile", "recommend.mobile"], ["pc", "recommend.pc"]] },
+      { key: "output", q: "recommend.q3", options: [["branding", "recommend.branding"], ["web", "recommend.website"], ["poster", "recommend.poster"]] }
+    ];
+
+    // 결과를 정하는 순서: 위에서부터 처음 맞는 것 하나 (점수 계산 없음)
+    function decide(a) {
+      if (a.output === "poster") return "typoPoster";   // ① 결과물이 포스터
+      if (a.screen === "mobile") return "mobileUI";     // ② 화면이 모바일
+      if (a.mood === "vivid") return "colorfulWeb";     // ③ 분위기가 화려한
+      return "minimalBranding";                         // ④ 나머지
+    }
+    const RESULT_TEXT = {
+      typoPoster: ["recommend.typoPoster", "recommend.typoPosterDesc"],
+      mobileUI: ["recommend.mobileUI", "recommend.mobileUIDesc"],
+      colorfulWeb: ["recommend.colorfulWeb", "recommend.colorfulWebDesc"],
+      minimalBranding: ["recommend.minimalBranding", "recommend.minimalBrandingDesc"]
+    };
+
+    const quizEl = document.getElementById("quiz");
+    const resultEl = document.getElementById("result");
+    const questionEl = document.getElementById("question");
+    const optionsEl = document.getElementById("options");
+    const prevBtn = document.getElementById("prevBtn");
+    const toastEl = document.getElementById("toast");
+    let step = 0;
+    let answers = {};
+    let resultId = "";
+    let toastTimer = 0;
+
+    function showQuestion() {
+      const item = QUESTIONS[step];
+      document.getElementById("progressText").textContent = (step + 1) + " / 3";
+      document.getElementById("progressFill").style.width = ((step + 1) / 3 * 100) + "%";
+      document.getElementById("progressBar").setAttribute("aria-valuenow", String(step + 1));
+      questionEl.textContent = t(item.q);
+      optionsEl.replaceChildren(...item.options.map(([value, labelKey]) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "recommend-option";
+        btn.textContent = t(labelKey);
+        btn.setAttribute("aria-pressed", String(answers[item.key] === value)); // 돌아왔을 때 고른 답을 보여준다
+        btn.addEventListener("click", () => choose(item.key, value));
+        return btn;
+      }));
+      prevBtn.hidden = step === 0;
+    }
+
+    function choose(key, value) {
+      answers[key] = value;
+      if (step < QUESTIONS.length - 1) { step++; showQuestion(); }
+      else showResult();
+    }
+
+    function showResult() {
+      resultId = decide(answers);
+      document.getElementById("resultName").textContent = t(RESULT_TEXT[resultId][0]);
+      document.getElementById("resultDesc").textContent = t(RESULT_TEXT[resultId][1]);
+      document.getElementById("workLink").href = WORK_LINKS[resultId];
+      quizEl.hidden = true;
+      resultEl.hidden = false;
+      toastEl.textContent = "";
+    }
+
+    prevBtn.addEventListener("click", () => { if (step > 0) { step--; showQuestion(); } });
+
+    document.getElementById("againBtn").addEventListener("click", () => {
+      step = 0;
+      answers = {};
+      resultEl.hidden = true;
+      quizEl.hidden = false;
+      showQuestion();
+    });
+
+    function toast(text) {
+      toastEl.textContent = text;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.textContent = ""; }, 2000);
+    }
+
+    // 결과 이름과 이 페이지 주소를 복사한다
+    document.getElementById("shareBtn").addEventListener("click", async () => {
+      const text = t("recommend.shareText", { name: t(RESULT_TEXT[resultId][0]) }) + "\n" + location.href;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const box = document.createElement("textarea"); // 주소가 https가 아닐 때 쓰는 방법
+          box.value = text;
+          box.style.position = "fixed";
+          box.style.opacity = "0";
+          document.body.appendChild(box);
+          box.select();
+          const ok = document.execCommand("copy");
+          box.remove();
+          if (!ok) throw new Error("copy failed");
+        }
+        toast(t("recommend.copied"));
+      } catch (err) {
+        toast(t("recommend.copyFailed"));
+      }
+    });
+
+    showQuestion();
+  </script>
+</body>
+</html>

@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -13,42 +14,45 @@
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>리뷰</title>
+  <title data-i18n="menu.review">리뷰</title>
 </head>
 <body class="page-notice">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <nav class="site-nav">
-      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
-      <a href="login.html" id="authLink">로그인</a>
-      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <a href="mypage.html" id="myPageLink" hidden data-i18n="nav.mypage">마이페이지</a>
+      <a href="login.html" id="authLink" data-i18n="nav.login">로그인</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
       <div class="menu-panel" id="menuPanel" hidden>
-        <a href="notice.html">공지사항</a>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
         <a href="qna.html">Q&amp;A</a>
-        <a href="review.html">리뷰</a>
-        <a href="booking.html">상담 신청</a>
-        <a href="materials.html">자료실</a>
-        <a href="vote.html">투표</a>
-        <a href="chat.html">채팅</a>
+        <a href="review.html" data-i18n="menu.review">리뷰</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
       </div>
     </nav>
   </header>
   <main>
     <div class="notice-head">
-      <h1>리뷰</h1>
-      <a class="write-btn" id="writeBtn" href="review-write.html" hidden>글쓰기</a>
+      <h1 data-i18n="menu.review">리뷰</h1>
+      <a class="write-btn" id="writeBtn" href="review-write.html" hidden data-i18n="common.write">글쓰기</a>
     </div>
     <div class="notice-toolbar">
       <div class="notice-tools">
         <div class="notice-sort">
-          <button type="button" data-sort="latest" aria-pressed="true">최신순</button>
-          <button type="button" data-sort="oldest" aria-pressed="false">오래된순</button>
+          <button type="button" data-sort="latest" aria-pressed="true" data-i18n="common.newestFirst">최신순</button>
+          <button type="button" data-sort="oldest" aria-pressed="false" data-i18n="common.oldestFirst">오래된순</button>
         </div>
       </div>
     </div>
     <ul class="notice-list" id="noticeList"></ul>
-    <p class="notice-status" id="noticeStatus" aria-live="polite">불러오는 중...</p>
-    <button type="button" class="more-btn" id="moreBtn" hidden>다음 페이지</button>
+    <p class="notice-status" id="noticeStatus" aria-live="polite" data-i18n="common.loading">불러오는 중...</p>
+    <button type="button" class="more-btn" id="moreBtn" hidden data-i18n="common.nextPage">다음 페이지</button>
   </main>
 
   <script>
@@ -74,7 +78,7 @@
         const { data } = await supabaseClient.auth.getSession();
         updateTheme(data && data.session);
         if (data && data.session) {
-          authLink.textContent = "로그아웃";
+          authLink.textContent = t("nav.logout");
           authLink.dataset.loggedIn = "true";
           document.getElementById("myPageLink").hidden = false;
           document.getElementById("writeBtn").hidden = false;
@@ -132,7 +136,7 @@
           starsEl.className = "stars";
           starsEl.textContent = stars;
           starsEl.setAttribute("role", "img");
-          starsEl.setAttribute("aria-label", "별점 5점 만점에 " + Math.round(Number(n.rating)) + "점");
+          starsEl.setAttribute("aria-label", t("review.ariaStars", { n: Math.round(Number(n.rating)) }));
           titleWrap.appendChild(starsEl);
         }
         if (isNew(n.created_at)) {
@@ -159,7 +163,7 @@
         loadedCount = 0;
         listEl.replaceChildren();
         moreBtn.hidden = true;
-        statusEl.textContent = "불러오는 중...";
+        statusEl.textContent = t("common.loading");
         statusEl.classList.remove("error");
         statusEl.hidden = false;
       }
@@ -178,7 +182,7 @@
         const hasMore = rows.length > PAGE_SIZE;
         const items = rows.slice(0, PAGE_SIZE);
         if (items.length === 0 && loadedCount === 0) {
-          statusEl.textContent = "등록된 글이 없습니다";
+          statusEl.textContent = t("common.noPostsYet");
           statusEl.hidden = false;
         } else {
           statusEl.hidden = true;
@@ -189,11 +193,11 @@
       } catch (err) {
         if (myRequest !== requestId) return;
         if (reset) {
-          statusEl.textContent = "리뷰를 불러오지 못했어요: " + err.message;
+          statusEl.textContent = t("review.couldNotLoadReviews") + err.message;
           statusEl.classList.add("error");
           statusEl.hidden = false;
         } else {
-          alertMore("다음 글을 불러오지 못했어요: " + err.message);
+          alertMore(t("common.couldNotLoadThe") + err.message);
           moreBtn.hidden = false;
         }
       } finally {

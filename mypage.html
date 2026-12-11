@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -16,80 +17,83 @@
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>마이페이지</title>
+  <title data-i18n="nav.mypage">마이페이지</title>
 </head>
 <body class="page-mypage">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <nav class="site-nav">
-      <a href="mypage.html">마이페이지</a>
-      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <a href="mypage.html" data-i18n="nav.mypage">마이페이지</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
       <div class="menu-panel" id="menuPanel" hidden>
-        <a href="booking.html">상담 신청</a>
-        <a href="materials.html">자료실</a>
-        <a href="vote.html">투표</a>
-        <a href="chat.html">채팅</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
       </div>
     </nav>
   </header>
   <main>
-    <h1>마이페이지</h1>
+    <h1 data-i18n="nav.mypage">마이페이지</h1>
     <section class="profile-card">
       <div class="profile-item">
-        <span class="profile-label">이름</span>
+        <span class="profile-label" data-i18n="contact.name">이름</span>
         <p class="profile-name" id="profileName"></p>
       </div>
       <div class="profile-item">
-        <span class="profile-label">등급</span>
-        <p class="profile-meta" id="profileGrade" aria-live="polite">불러오는 중...</p>
+        <span class="profile-label" data-i18n="common.grade">등급</span>
+        <p class="profile-meta" id="profileGrade" aria-live="polite" data-i18n="common.loading">불러오는 중...</p>
       </div>
       <div class="profile-item">
-        <span class="profile-label">이메일</span>
+        <span class="profile-label" data-i18n="contact.email">이메일</span>
         <p class="profile-meta" id="profileEmail"></p>
       </div>
       <div class="profile-item">
-        <span class="profile-label">생년월일</span>
+        <span class="profile-label" data-i18n="mypage.dateOfBirth">생년월일</span>
         <p class="profile-meta" id="profileBirth"></p>
       </div>
       <div class="profile-item">
-        <span class="profile-label">좋아하는 색</span>
+        <span class="profile-label" data-i18n="mypage.favoriteColor">좋아하는 색</span>
         <p class="profile-meta"><span class="color-swatch" id="profileColorSwatch" hidden></span><span id="profileColor"></span></p>
       </div>
       <div class="profile-item">
-        <span class="profile-label">한줄 소개</span>
+        <span class="profile-label" data-i18n="mypage.oneLineIntro">한줄 소개</span>
         <p class="profile-meta" id="profileBio"></p>
       </div>
       <div class="profile-item">
-        <span class="profile-label">가입일</span>
+        <span class="profile-label" data-i18n="common.joined">가입일</span>
         <p class="profile-meta" id="profileJoined"></p>
       </div>
     </section>
     <section class="settings-card">
-      <h2>닉네임 설정</h2>
+      <h2 data-i18n="mypage.nickname">닉네임 설정</h2>
       <!-- novalidate: 브라우저 기본 말풍선 대신 아래 오류 문구를 보여준다 -->
       <form class="nickname-form" id="nicknameForm" novalidate>
-        <input type="text" id="nicknameInput" aria-label="닉네임" placeholder="닉네임 (2~20자)" autocomplete="off" disabled>
-        <button type="submit" id="nicknameSave" disabled>저장</button>
+        <input type="text" id="nicknameInput" aria-label="닉네임" placeholder="닉네임 (2~20자)" autocomplete="off" disabled data-i18n-attr="aria-label:common.nickname;placeholder:mypage.nickname220Characters">
+        <button type="submit" id="nicknameSave" disabled data-i18n="common.save">저장</button>
       </form>
       <p class="setting-status" id="nicknameStatus" aria-live="polite"></p>
     </section>
     <section class="settings-card">
-      <h2>화면 설정</h2>
+      <h2 data-i18n="mypage.display">화면 설정</h2>
       <div class="setting-item">
-        <span class="profile-label">화면 모드</span>
+        <span class="profile-label" data-i18n="mypage.displayMode">화면 모드</span>
         <div class="mode-options">
-          <label><input type="radio" name="themeMode" value="light"> 라이트 모드</label>
-          <label><input type="radio" name="themeMode" value="dark"> 다크 모드</label>
+          <label><input type="radio" name="themeMode" value="light"> <span data-i18n="common.lightMode">라이트 모드</span></label>
+          <label><input type="radio" name="themeMode" value="dark"> <span data-i18n="common.darkMode">다크 모드</span></label>
         </div>
       </div>
       <div class="setting-item">
-        <span class="profile-label">컬러</span>
-        <label><input type="checkbox" id="useColor"> 좋아하는 색 적용하기</label>
+        <span class="profile-label" data-i18n="mypage.color">컬러</span>
+        <label><input type="checkbox" id="useColor"> <span data-i18n="mypage.useMyFavoriteColor">좋아하는 색 적용하기</span></label>
         <p class="setting-hint" id="useColorHint"></p>
       </div>
       <p class="setting-status" id="settingStatus" aria-live="polite"></p>
     </section>
-    <button type="button" id="logoutBtn" class="logout-btn">로그아웃</button>
+    <button type="button" id="logoutBtn" class="logout-btn" data-i18n="nav.logout">로그아웃</button>
   </main>
 
   <script>
@@ -130,8 +134,8 @@
       useColorEl.disabled = !hasColor;
       useColorEl.checked = hasColor && currentMeta.use_favorite_color !== false;
       document.getElementById("useColorHint").textContent = hasColor
-        ? "해제하면 기본 남색으로 보여요 (" + currentMeta.favorite_color + ")"
-        : "저장된 좋아하는 색이 없어요";
+        ? t("mypage.colorHint", { color: currentMeta.favorite_color })
+        : t("mypage.noFavoriteColorSaved");
     }
 
     // 바로 화면에 반영하고, 계정에 저장한다. 저장에 실패하면 이전 상태로 되돌린다.
@@ -139,23 +143,23 @@
       const previous = currentMeta;
       currentMeta = { ...currentMeta, ...patch };
       updateTheme({ user: { user_metadata: currentMeta } });
-      setStatus("저장 중...");
+      setStatus(t("common.saving"));
       try {
         const { error } = await supabaseClient.auth.updateUser({ data: patch });
         if (error) throw error;
-        setStatus("저장했어요");
+        setStatus(t("common.saved2"));
       } catch (err) {
         currentMeta = previous;
         updateTheme({ user: { user_metadata: currentMeta } });
         syncControls();
-        setStatus("실패했어요: " + err.message, true);
+        setStatus(t("common.failed") + err.message, true);
       }
     }
 
     modeEls.forEach((el) => {
       el.addEventListener("change", () => {
         setThemeMode(el.value);
-        setStatus("저장했어요");
+        setStatus(t("common.saved2"));
       });
     });
     // 메뉴의 전환 버튼으로 바꿔도 라디오 버튼을 맞춘다
@@ -188,7 +192,7 @@
         if (error) throw error;
         nicknameInput.value = (data && data.nickname) || "";
       } catch (err) {
-        setNicknameStatus("닉네임을 불러오지 못했어요: " + err.message, true);
+        setNicknameStatus(t("common.couldNotLoadNicknames") + err.message, true);
       }
       nicknameInput.disabled = false;
       nicknameSave.disabled = false;
@@ -201,13 +205,13 @@
       const nickname = nicknameInput.value.trim();
       const length = [...nickname].length; // 이모지도 한 글자로 센다
       if (length < 2 || length > 20) {
-        setNicknameStatus("닉네임은 2~20자로 입력해주세요", true);
+        setNicknameStatus(t("mypage.nicknameMustBe2"), true);
         nicknameInput.focus();
         return;
       }
 
       nicknameSave.disabled = true;
-      setNicknameStatus("저장 중...");
+      setNicknameStatus(t("common.saving"));
       try {
         // user_id가 같은 줄이 있으면 고치고, 없으면 새로 만든다
         const { error } = await supabaseClient
@@ -215,10 +219,10 @@
           .upsert({ user_id: currentUserId, nickname: nickname }, { onConflict: "user_id" });
         if (error) throw error;
         nicknameInput.value = nickname;
-        setNicknameStatus("저장했어요");
+        setNicknameStatus(t("common.saved2"));
       } catch (err) {
         const duplicated = String(err.message).includes("profiles_nickname_key");
-        setNicknameStatus(duplicated ? "이미 사용 중인 닉네임입니다" : "실패했어요: " + err.message, true);
+        setNicknameStatus(duplicated ? t("mypage.thisNicknameIsAlready") : t("common.failed") + err.message, true);
       }
       nicknameSave.disabled = false;
     });
@@ -232,7 +236,7 @@
         gradeEl.textContent = data || "-"; // 회원 명단에 없으면 "-"
       } catch (err) {
         console.warn("등급 조회 실패:", err.message);
-        gradeEl.textContent = "등급을 불러오지 못했어요";
+        gradeEl.textContent = t("mypage.couldNotLoadThe");
       }
     }
 
@@ -254,7 +258,7 @@
       const meta = user.user_metadata || {};
       currentMeta = { ...meta };
       syncControls();
-      document.getElementById("profileName").textContent = meta.name || "이름 없음";
+      document.getElementById("profileName").textContent = meta.name || t("common.noName");
       document.getElementById("profileEmail").textContent = user.email || "-";
       document.getElementById("profileBirth").textContent = meta.birthdate || "-";
       document.getElementById("profileBio").textContent = meta.bio || "-";
@@ -274,7 +278,7 @@
       loadGrade();
       getExcellentUsers(supabaseClient, [user.id]).then((excellent) => { // grade.js
         document.getElementById("profileName").textContent =
-          withCrown(meta.name || "이름 없음", user.id, excellent);
+          withCrown(meta.name || t("common.noName"), user.id, excellent);
       });
     })();
 

@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -15,50 +16,53 @@
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>자유게시판</title>
+  <title data-i18n="common.freeBoard">자유게시판</title>
 </head>
 <body class="page-notice-detail">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <nav class="site-nav">
-      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
-      <a href="login.html" id="authLink">로그인</a>
-      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <a href="mypage.html" id="myPageLink" hidden data-i18n="nav.mypage">마이페이지</a>
+      <a href="login.html" id="authLink" data-i18n="nav.login">로그인</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
       <div class="menu-panel" id="menuPanel" hidden>
-        <a href="notice.html">공지사항</a>
-        <a href="board.html">자유게시판</a>
-        <a href="booking.html">상담 신청</a>
-        <a href="materials.html">자료실</a>
-        <a href="vote.html">투표</a>
-        <a href="chat.html">채팅</a>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+        <a href="board.html" data-i18n="common.freeBoard">자유게시판</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
       </div>
     </nav>
   </header>
   <main>
-    <a class="back-link" href="board.html">&larr; 목록으로</a>
-    <p class="detail-status" id="detailStatus" aria-live="polite">불러오는 중...</p>
+    <a class="back-link" href="board.html" data-i18n="common.backToList">&larr; 목록으로</a>
+    <p class="detail-status" id="detailStatus" aria-live="polite" data-i18n="common.loading">불러오는 중...</p>
     <article class="detail" id="detail" hidden>
       <h1 id="detailTitle"></h1>
       <p class="detail-meta"><span id="detailAuthor"></span> · <span id="detailDate"></span></p>
       <div class="detail-content" id="detailContent"></div>
     </article>
     <div class="like-box" id="likeBox" hidden>
-      <button type="button" class="like-btn" id="likeBtn" aria-label="좋아요" aria-pressed="false" disabled>♡</button>
+      <button type="button" class="like-btn" id="likeBtn" aria-label="좋아요" aria-pressed="false" disabled data-i18n-attr="aria-label:board-detail.like">♡</button>
       <span class="like-count" id="likeCount">-</span>
       <p class="like-message" id="likeMessage" aria-live="polite"></p>
     </div>
     <section class="comments" id="comments" aria-labelledby="commentsTitle" hidden>
-      <h2 id="commentsTitle">댓글</h2>
+      <h2 id="commentsTitle" data-i18n="board-detail.comments">댓글</h2>
       <ul class="comment-list" id="commentList"></ul>
-      <p class="comment-status" id="commentStatus" aria-live="polite">불러오는 중...</p>
+      <p class="comment-status" id="commentStatus" aria-live="polite" data-i18n="common.loading">불러오는 중...</p>
       <!-- novalidate: 브라우저 기본 말풍선 대신 아래 오류 문구를 보여준다 -->
       <form class="comment-form" id="commentForm" novalidate hidden>
-        <label for="commentInput">댓글 쓰기</label>
+        <label for="commentInput" data-i18n="board-detail.writeAComment">댓글 쓰기</label>
         <textarea id="commentInput" rows="3" required></textarea>
-        <button type="submit" id="commentSubmit">등록</button>
+        <button type="submit" id="commentSubmit" data-i18n="common.add">등록</button>
         <p class="comment-result" id="commentResult" aria-live="polite"></p>
       </form>
-      <p class="comment-login" id="commentLogin" hidden>댓글을 쓰려면 로그인하세요</p>
+      <p class="comment-login" id="commentLogin" hidden data-i18n="board-detail.logInToWrite">댓글을 쓰려면 로그인하세요</p>
     </section>
   </main>
 
@@ -83,7 +87,7 @@
         const { data } = await supabaseClient.auth.getSession();
         updateTheme(data && data.session);
         if (data && data.session) {
-          authLink.textContent = "로그아웃";
+          authLink.textContent = t("nav.logout");
           authLink.dataset.loggedIn = "true";
           document.getElementById("myPageLink").hidden = false;
         }
@@ -106,7 +110,7 @@
     }
 
     async function deletePost(post, btn) {
-      if (!confirm("정말 삭제하시겠습니까?")) return; // 취소하면 아무 일도 하지 않는다
+      if (!confirm(t("common.areYouSureYou"))) return; // 취소하면 아무 일도 하지 않는다
       btn.disabled = true;
       statusEl.hidden = true;
       try {
@@ -118,13 +122,13 @@
         if (error) throw error;
         // 정책에 막히면 오류 없이 0건이 삭제되므로, 실제로 지워진 글이 있는지 확인한다
         if (!data || data.length === 0) {
-          showError("권한이 없습니다");
+          showError(t("common.youDonTHave"));
           btn.disabled = false;
           return;
         }
         location.href = "board.html";
       } catch (err) {
-        showError("삭제에 실패했어요: " + err.message);
+        showError(t("common.couldNotDelete") + err.message);
         btn.disabled = false;
       }
     }
@@ -153,11 +157,11 @@
       const editBtn = document.createElement("a");
       editBtn.className = "edit-btn";
       editBtn.href = "board-edit.html?id=" + encodeURIComponent(post.id);
-      editBtn.textContent = "수정";
+      editBtn.textContent = t("common.edit");
       const deleteBtn = document.createElement("button");
       deleteBtn.type = "button";
       deleteBtn.className = "delete-btn";
-      deleteBtn.textContent = "삭제";
+      deleteBtn.textContent = t("common.delete");
       deleteBtn.addEventListener("click", () => deletePost(post, deleteBtn));
       const actions = document.createElement("div");
       actions.className = "owner-actions";
@@ -216,7 +220,7 @@
           // 오류 없이 0건이면: 이미 다른 곳에서 취소했거나 권한이 없는 것이라 실제 상태를 확인한다
           if (data.length === 0) {
             await fetchLikes(boardId, user);
-            if (liked) likeMessageEl.textContent = "권한이 없습니다";
+            if (liked) likeMessageEl.textContent = t("common.youDonTHave");
           }
         } else {
           // user_id는 보내지 않는다 (데이터베이스가 자동으로 채운다)
@@ -239,7 +243,7 @@
           liked = wasLiked;
           likeCount = previousCount;
           renderLike();
-          likeMessageEl.textContent = "좋아요 처리에 실패했어요: " + err.message;
+          likeMessageEl.textContent = t("board-detail.couldNotUpdateYour") + err.message;
         }
       }
       likeBtn.disabled = false;
@@ -251,7 +255,7 @@
       likeBtn.addEventListener("click", () => {
         if (likeBtn.disabled) return;
         if (!user) {
-          likeMessageEl.textContent = "로그인이 필요합니다"; // 아무것도 저장하지 않는다
+          likeMessageEl.textContent = t("board-detail.pleaseLogIn"); // 아무것도 저장하지 않는다
           return;
         }
         toggleLike(post.id, user);
@@ -260,7 +264,7 @@
         await fetchLikes(post.id, user);
       } catch (err) {
         // 로그인한 사람은 눌렀는지 모르는 상태에서 저장하지 않도록 버튼을 잠가 둔다
-        likeMessageEl.textContent = "좋아요를 불러오지 못했어요: " + err.message;
+        likeMessageEl.textContent = t("board-detail.couldNotLoadLikes") + err.message;
         if (user) return;
       }
       likeBtn.disabled = false;
@@ -340,7 +344,7 @@
           textEl.textContent = comment.content;
           const dateEl = document.createElement("span");
           dateEl.className = "comment-date";
-          const writer = nicknames.get(comment.user_id) || comment.author_name || "익명";
+          const writer = nicknames.get(comment.user_id) || comment.author_name || t("common.anonymous");
           dateEl.textContent = withCrown(writer, comment.user_id, excellent) + " · " + formatDate(comment.created_at);
           body.append(textEl, dateEl);
           li.appendChild(body);
@@ -348,22 +352,22 @@
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = "comment-delete";
-            btn.textContent = "삭제";
+            btn.textContent = t("common.delete");
             btn.addEventListener("click", () => deleteComment(comment, btn, post, viewerPromise));
             li.appendChild(btn);
           }
           return li;
         });
         commentListEl.replaceChildren(...items);
-        showCommentStatus(items.length === 0 ? "아직 댓글이 없습니다" : "", false);
+        showCommentStatus(items.length === 0 ? t("board-detail.noCommentsYet") : "", false);
       } catch (err) {
         if (myRequest !== commentRequestId) return;
-        showCommentStatus("댓글을 불러오지 못했어요: " + err.message, true);
+        showCommentStatus(t("board-detail.couldNotLoadComments") + err.message, true);
       }
     }
 
     async function deleteComment(comment, btn, post, viewerPromise) {
-      if (!confirm("댓글을 삭제하시겠습니까?")) return; // 취소하면 아무 일도 하지 않는다
+      if (!confirm(t("board-detail.deleteThisComment"))) return; // 취소하면 아무 일도 하지 않는다
       btn.disabled = true;
       showCommentStatus("", false);
       try {
@@ -375,13 +379,13 @@
         if (error) throw error;
         // 정책에 막히면 오류 없이 0건이 삭제되므로, 실제로 지워진 댓글이 있는지 확인한다
         if (!data || data.length === 0) {
-          showCommentStatus("삭제 권한이 없습니다", true);
+          showCommentStatus(t("board-detail.youDonTHave"), true);
           btn.disabled = false;
           return;
         }
         await loadComments(post, viewerPromise); // 댓글 목록만 다시 불러온다
       } catch (err) {
-        showCommentStatus("댓글 삭제에 실패했어요: " + err.message, true);
+        showCommentStatus(t("board-detail.couldNotDeleteThe") + err.message, true);
         btn.disabled = false;
       }
     }
@@ -399,12 +403,12 @@
         if (commentSubmit.disabled) return; // 저장 중 중복 등록 방지
         const content = commentInput.value.trim();
         if (!content) {
-          showCommentResult("댓글 내용을 입력해주세요", false);
+          showCommentResult(t("board-detail.pleaseEnterAComment"), false);
           commentInput.focus();
           return;
         }
         commentSubmit.disabled = true;
-        showCommentResult("등록 중...", true);
+        showCommentResult(t("common.adding"), true);
         try {
           // user_id는 보내지 않는다 (데이터베이스가 자동으로 채운다)
           const { error } = await supabaseClient
@@ -419,7 +423,7 @@
           showCommentResult("", true);
           await loadComments(post, viewerPromise);
         } catch (err) {
-          showCommentResult("댓글 등록에 실패했어요: " + err.message, false);
+          showCommentResult(t("board-detail.couldNotPostThe") + err.message, false);
         }
         commentSubmit.disabled = false;
       });
@@ -433,7 +437,7 @@
     (async () => {
       const id = new URLSearchParams(location.search).get("id");
       if (!id) {
-        showError("잘못된 주소입니다.");
+        showError(t("common.thisAddressIsNot"));
         return;
       }
       try {
@@ -444,16 +448,16 @@
           .maybeSingle();
         if (error) throw error;
         if (!data) {
-          showError("글이 없거나 볼 수 없는 글입니다");
+          showError(t("board-detail.thisPostDoesnT"));
           return;
         }
-        document.title = data.title + " - 자유게시판";
+        document.title = data.title + t("board-detail.freeBoard");
         document.getElementById("detailTitle").textContent = data.title;
-        document.getElementById("detailAuthor").textContent = data.author_name || "익명";
+        document.getElementById("detailAuthor").textContent = data.author_name || t("common.anonymous");
         document.getElementById("detailDate").textContent = formatDate(data.created_at);
         getExcellentUsers(supabaseClient, [data.user_id]).then((excellent) => { // grade.js
           document.getElementById("detailAuthor").textContent =
-            withCrown(data.author_name || "익명", data.user_id, excellent);
+            withCrown(data.author_name || t("common.anonymous"), data.user_id, excellent);
         });
         document.getElementById("detailContent").textContent = data.content;
         statusEl.hidden = true;
@@ -466,7 +470,7 @@
         window.reloadComments = () => loadComments(data, viewerPromise);
       } catch (err) {
         console.error(err); // 원인은 개발자 도구 콘솔에서 확인한다
-        showError("글이 없거나 볼 수 없는 글입니다");
+        showError(t("board-detail.thisPostDoesnT"));
       }
     })();
   </script>

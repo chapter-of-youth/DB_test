@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
+  <script src="theme.js"></script>
+  <script src="menu.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <title data-i18n="chatbot.title">작업물 챗봇</title>
+</head>
+<body class="page-chatbot">
+  <header class="site-header">
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
+    <nav class="site-nav">
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
+      <div class="menu-panel" id="menuPanel" hidden>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+        <a href="board.html" data-i18n="common.freeBoard">자유게시판</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <h1 data-i18n="chatbot.title">작업물 챗봇</h1>
+
+    <section class="chatbot-box">
+      <div class="chatbot-log" id="log" role="log" aria-live="polite"></div>
+
+      <form class="chatbot-form" id="form" autocomplete="off">
+        <input type="text" id="input" maxlength="200" aria-label="질문" placeholder="궁금한 점을 입력하세요"
+               data-i18n-attr="aria-label:chatbot.question;placeholder:chatbot.placeholder">
+        <button type="submit" id="send" data-i18n="chatbot.send">보내기</button>
+      </form>
+
+      <p class="chatbot-examples-title" data-i18n="chatbot.examplesTitle">예시 질문 — 눌러서 물어보기</p>
+      <div class="chatbot-examples" id="examples"></div>
+    </section>
+
+    <p class="chatbot-note" data-i18n="chatbot.note">지금은 준비한 답변이에요</p>
+  </main>
+
+  <script>
+    // 작업물 (답변의 바탕이 되는 정보)
+    //  1. 카페 브랜드 아이덴티티 — 로고·패키지, 2026, Illustrator · Figma
+    //  2. 모바일 앱 UI 리뉴얼 — 헬스케어 앱, 2025, Figma
+    //  3. 전시회 포스터 — 독립 사진전, 2025, Photoshop
+    // 예시 질문과 준비한 답.
+    // keys: 직접 쓴 질문에서 찾을 낱말 목록 (낱말은 js/i18n.js 사전에 쉼표로 적혀 있다)
+    // broad: true인 넓은 질문은 다른 질문에 맞는 게 없을 때 맨 마지막에 찾는다
+    const keywords = (key) => t(key).split(",").map((word) => word.trim()).filter(Boolean);
+    const EXAMPLES = [
+      { q: t("chatbot.q1"), a: t("chatbot.a1"), keys: keywords("chatbot.k1"), broad: true },
+      { q: t("chatbot.q2"), a: t("chatbot.a2"), keys: keywords("chatbot.k2") },
+      { q: t("chatbot.q3"), a: t("chatbot.a3"), keys: keywords("chatbot.k3") },
+      { q: t("chatbot.q4"), a: t("chatbot.a4"), keys: keywords("chatbot.k4") },
+      { q: t("chatbot.q5"), a: t("chatbot.a5"), keys: keywords("chatbot.k5") }
+    ];
+
+    const logEl = document.getElementById("log");
+    const formEl = document.getElementById("form");
+    const inputEl = document.getElementById("input");
+    const sendBtn = document.getElementById("send");
+    const examplesEl = document.getElementById("examples");
+    let busy = false;
+
+    function addBubble(text, who) {
+      const bubble = document.createElement("div");
+      bubble.className = "bubble " + who; // me: 오른쪽, bot: 왼쪽
+      bubble.textContent = text;          // 글자로만 넣는다 (HTML이 실행되지 않는다)
+      logEl.appendChild(bubble);
+      logEl.scrollTop = logEl.scrollHeight;
+      return bubble;
+    }
+
+    function setBusy(value) {
+      busy = value;
+      inputEl.disabled = value;
+      sendBtn.disabled = value;
+      examplesEl.querySelectorAll("button").forEach((btn) => { btn.disabled = value; });
+    }
+
+    // 직접 쓴 질문에 맞는 준비한 답을 찾는다
+    //  1) 예시 질문과 똑같으면 그 답  2) 질문 안에 keys 중 하나가 들어 있는 답 (넓은 질문은 맨 마지막)
+    //  3) 없으면 안내 문구
+    const squash = (text) => text.toLowerCase().replace(/\s+/g, ""); // 대소문자·띄어쓰기는 무시한다
+    function findAnswer(question) {
+      const text = squash(question);
+      const same = EXAMPLES.find((item) => text === squash(item.q));
+      if (same) return same.a;
+      const ordered = EXAMPLES.filter((item) => !item.broad).concat(EXAMPLES.filter((item) => item.broad));
+      const found = ordered.find((item) => item.keys.some((word) => text.includes(squash(word))));
+      return found ? found.a : t("chatbot.fallback");
+    }
+
+    function ask(question) {
+      if (busy) return;
+      const text = question.trim();
+      if (!text) return;
+      addBubble(text, "me");
+      setBusy(true);
+      const thinking = addBubble(t("chatbot.thinking"), "bot thinking");
+      setTimeout(() => {
+        thinking.textContent = findAnswer(text);
+        thinking.className = "bubble bot";
+        logEl.scrollTop = logEl.scrollHeight;
+        setBusy(false);
+        if (!/Mobi|Android/i.test(navigator.userAgent)) inputEl.focus();
+      }, 700);
+    }
+
+    formEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!inputEl.value.trim()) return; // 빈칸이면 아무 일도 하지 않는다
+      const text = inputEl.value;
+      inputEl.value = ""; // 보내면 입력칸을 비운다
+      ask(text);
+    });
+
+    EXAMPLES.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "example-btn";
+      btn.textContent = item.q;
+      btn.addEventListener("click", () => ask(item.q));
+      examplesEl.appendChild(btn);
+    });
+
+    addBubble(t("chatbot.greeting"), "bot");
+  </script>
+</body>
+</html>

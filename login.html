@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -12,47 +13,50 @@
   <style id="hideUntilChecked">html { visibility: hidden; }</style>
   <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>로그인</title>
+  <title data-i18n="nav.login">로그인</title>
 </head>
 <body class="page-login">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
+    <nav class="site-nav">
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
+    </nav>
   </header>
   <main>
   <div class="auth-card">
-  <h1 id="title">로그인</h1>
+  <h1 id="title" data-i18n="nav.login">로그인</h1>
   <form id="authForm">
     <div id="nameRow" hidden>
-      <label for="name">이름 *</label>
+      <label for="name" data-i18n="login.name">이름 *</label>
       <input type="text" id="name" autocomplete="name">
     </div>
     <div>
-      <label for="email">이메일</label>
+      <label for="email" data-i18n="contact.email">이메일</label>
       <input type="email" id="email" required autocomplete="email">
     </div>
     <div id="passwordRow">
-      <label for="password">비밀번호</label>
+      <label for="password" data-i18n="login.password">비밀번호</label>
       <input type="password" id="password" required autocomplete="current-password">
     </div>
     <div id="birthRow" hidden>
-      <label for="birthdate">생년월일 *</label>
+      <label for="birthdate" data-i18n="login.dateOfBirth">생년월일 *</label>
       <input type="date" id="birthdate">
     </div>
     <div id="colorRow" hidden>
-      <label for="favoriteColor">좋아하는 색 *</label>
+      <label for="favoriteColor" data-i18n="login.favoriteColor">좋아하는 색 *</label>
       <input type="color" id="favoriteColor" value="#0b3d91">
     </div>
     <div id="bioRow" hidden>
-      <label for="bio">한줄 소개 (선택)</label>
+      <label for="bio" data-i18n="login.oneLineIntroOptional">한줄 소개 (선택)</label>
       <input type="text" id="bio" maxlength="40" autocomplete="off">
     </div>
-    <button type="submit" id="submitBtn">로그인</button>
+    <button type="submit" id="submitBtn" data-i18n="nav.login">로그인</button>
   </form>
-  <p class="forgot" id="forgotRow"><a href="#" id="forgotLink">비밀번호를 잊으셨나요?</a></p>
+  <p class="forgot" id="forgotRow"><a href="#" id="forgotLink" data-i18n="login.forgotYourPassword">비밀번호를 잊으셨나요?</a></p>
   <p id="result"></p>
   <p class="toggle">
-    <span id="toggleText">계정이 없나요?</span>
-    <a href="#" id="toggleLink">회원가입</a>
+    <span id="toggleText" data-i18n="login.donTHaveAn">계정이 없나요?</span>
+    <a href="#" id="toggleLink" data-i18n="login.signUp">회원가입</a>
   </p>
   </div>
   </main>
@@ -91,12 +95,12 @@
       const code = error.code || "";
       const msg = error.message || "";
       if (code === "user_already_exists" || /already registered/i.test(msg)) {
-        return "이미 가입된 이메일이에요";
+        return t("login.thisEmailIsAlready");
       }
       if (code === "invalid_credentials" || /invalid login credentials/i.test(msg)) {
-        return "이메일이나 비밀번호가 맞지 않아요";
+        return t("login.theEmailOrPassword");
       }
-      return "실패했어요: " + msg;
+      return t("common.failed") + msg;
     }
 
     function render() {
@@ -110,12 +114,12 @@
       document.getElementById("passwordRow").hidden = isReset;
       passwordEl.required = !isReset;
       document.getElementById("forgotRow").hidden = mode !== "login";
-      const label = isReset ? "비밀번호 재설정" : isSignUp ? "회원가입" : "로그인";
+      const label = isReset ? t("login.resetPassword") : isSignUp ? t("login.signUp") : t("nav.login");
       document.title = label;
       titleEl.textContent = label;
-      submitBtn.textContent = isReset ? "재설정 링크 보내기" : label;
-      toggleText.textContent = isReset ? "" : isSignUp ? "이미 계정이 있나요?" : "계정이 없나요?";
-      toggleLink.textContent = isReset ? "로그인으로 돌아가기" : isSignUp ? "로그인" : "회원가입";
+      submitBtn.textContent = isReset ? t("login.sendResetLink") : label;
+      toggleText.textContent = isReset ? "" : isSignUp ? t("login.alreadyHaveAnAccount") : t("login.donTHaveAn");
+      toggleLink.textContent = isReset ? t("login.backToLogIn") : isSignUp ? t("nav.login") : t("login.signUp");
       passwordEl.autocomplete = isSignUp ? "new-password" : "current-password";
       result.textContent = "";
     }
@@ -136,15 +140,15 @@
       e.preventDefault();
 
       if (mode === "reset") {
-        result.textContent = "보내는 중...";
+        result.textContent = t("contact.sending");
         try {
           const { error } = await supabaseClient.auth.resetPasswordForEmail(
             document.getElementById("email").value,
             { redirectTo: new URL("new-password.html", location.href).href }
           );
-          result.textContent = error ? toKoreanError(error) : "이메일을 확인해주세요";
+          result.textContent = error ? toKoreanError(error) : t("login.pleaseCheckYourEmail");
         } catch (err) {
-          result.textContent = "실패했어요: " + err.message;
+          result.textContent = t("common.failed") + err.message;
         }
         return;
       }
@@ -156,14 +160,14 @@
       };
       const name = nameEl.value.trim();
       if (isSignUp && !name) {
-        result.textContent = "이름을 입력해주세요";
+        result.textContent = t("contact.errName");
         return;
       }
       if (isSignUp && !document.getElementById("birthdate").value) {
-        result.textContent = "생년월일을 선택해주세요";
+        result.textContent = t("login.pleaseSelectYourDate");
         return;
       }
-      result.textContent = isSignUp ? "가입 중..." : "로그인 중...";
+      result.textContent = isSignUp ? t("login.signingUp") : t("login.loggingIn");
       try {
         const { data, error } = isSignUp
           ? await supabaseClient.auth.signUp({
@@ -183,12 +187,12 @@
         } else if (isSignUp && data && data.user
                    && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
           // 이메일 확인이 켜져 있으면 중복 가입도 오류 없이 빈 identities로 돌아온다
-          result.textContent = "이미 가입된 이메일이에요";
+          result.textContent = t("login.thisEmailIsAlready");
         } else {
           location.href = "index.html";
         }
       } catch (err) {
-        result.textContent = "실패했어요: " + err.message;
+        result.textContent = t("common.failed") + err.message;
       }
     });
   </script>

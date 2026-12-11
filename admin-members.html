@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -16,43 +17,46 @@
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>회원 명단</title>
+  <title data-i18n="common.memberList">회원 명단</title>
 </head>
 <!-- 표 모양은 문의 관리 화면의 스타일을 함께 쓴다 -->
 <body class="page-admin-inquiries page-admin-members">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <nav class="site-nav">
-      <a href="mypage.html">마이페이지</a>
-      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <a href="mypage.html" data-i18n="nav.mypage">마이페이지</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
       <div class="menu-panel" id="menuPanel" hidden>
-        <a href="notice.html">공지사항</a>
-        <a href="board.html">자유게시판</a>
-        <a href="booking.html">상담 신청</a>
-        <a href="materials.html">자료실</a>
-        <a href="vote.html">투표</a>
-        <a href="chat.html">채팅</a>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+        <a href="board.html" data-i18n="common.freeBoard">자유게시판</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
       </div>
     </nav>
   </header>
   <main>
-    <h1>회원 명단</h1>
+    <h1 data-i18n="common.memberList">회원 명단</h1>
     <p class="member-total" id="memberTotal" hidden></p>
     <p class="table-status error" id="actionStatus" role="alert" hidden></p>
     <div class="table-wrap">
       <table class="inquiry-table">
         <thead>
           <tr>
-            <th scope="col">이메일</th>
-            <th scope="col">닉네임</th>
-            <th scope="col">등급</th>
-            <th scope="col">가입일</th>
+            <th scope="col" data-i18n="contact.email">이메일</th>
+            <th scope="col" data-i18n="common.nickname">닉네임</th>
+            <th scope="col" data-i18n="common.grade">등급</th>
+            <th scope="col" data-i18n="common.joined">가입일</th>
           </tr>
         </thead>
         <tbody id="memberRows"></tbody>
       </table>
     </div>
-    <p class="table-status" id="memberStatus" aria-live="polite">불러오는 중...</p>
+    <p class="table-status" id="memberStatus" aria-live="polite" data-i18n="common.loading">불러오는 중...</p>
   </main>
 
   <script>
@@ -61,7 +65,8 @@
     const rowsEl = document.getElementById("memberRows");
     const statusEl = document.getElementById("memberStatus");
     const actionStatusEl = document.getElementById("actionStatus");
-    const GRADES = ["일반", "우수"];
+    const GRADES = ["일반", "우수"]; // DB에 저장되는 값 (바꾸지 않는다)
+    const gradeLabel = (grade) => t(grade === "우수" ? "grade.excellent" : "grade.general"); // 화면에 보이는 글자
 
     function formatDate(iso) {
       const d = new Date(iso);
@@ -125,7 +130,7 @@
         // 정책에 막히면 오류 없이 0건이 수정되므로, 실제로 바뀐 줄이 있는지 확인한다
         if (!data || data.length === 0) {
           select.value = previous || "";
-          showActionError("권한이 없습니다");
+          showActionError(t("common.youDonTHave"));
         } else {
           member.grade = next;
           showNickname(); // 왕관도 바로 바꾼다
@@ -133,8 +138,8 @@
       } catch (err) {
         select.value = previous || "";
         showActionError(String(err.message).includes("members_grade_check")
-          ? "등급은 일반, 우수 중에서 고를 수 있습니다"
-          : "등급 저장에 실패했어요: " + err.message);
+          ? t("admin-members.chooseAGradeOf")
+          : t("admin-members.couldNotSaveThe") + err.message);
       }
       select.disabled = false;
     }
@@ -142,8 +147,8 @@
     function makeGradeSelect(member, showNickname) {
       const select = document.createElement("select");
       select.className = "grade-select";
-      select.setAttribute("aria-label", (member.email || "회원") + " 등급");
-      GRADES.forEach((grade) => select.add(new Option(grade, grade)));
+      select.setAttribute("aria-label", t("adminMembers.gradeOf", { who: member.email || t("adminMembers.member") }));
+      GRADES.forEach((grade) => select.add(new Option(gradeLabel(grade), grade)));
       // 저장된 값이 비어 있거나 목록에 없으면, 다른 등급처럼 보이지 않게 그 값을 그대로 보여준다
       if (!GRADES.includes(member.grade)) {
         const current = new Option(member.grade || "-", member.grade || "");
@@ -182,17 +187,17 @@
           nicknames = await fetchNicknames(members);
         } catch (err) {
           // 닉네임 조회에 실패해도 회원 명단은 보여준다
-          showActionError("닉네임을 불러오지 못했어요: " + err.message);
+          showActionError(t("common.couldNotLoadNicknames") + err.message);
         }
         const fragment = document.createDocumentFragment();
         members.forEach((member) => fragment.appendChild(makeRow(member, nicknames)));
         rowsEl.replaceChildren(fragment);
-        totalEl.textContent = "전체 회원 " + members.length + "명";
+        totalEl.textContent = t("adminMembers.total", { n: members.length });
         totalEl.hidden = false;
-        statusEl.textContent = "등록된 회원이 없습니다";
+        statusEl.textContent = t("admin-members.thereAreNoMembers");
         statusEl.hidden = members.length > 0;
       } catch (err) {
-        statusEl.textContent = "회원 명단을 불러오지 못했어요: " + err.message;
+        statusEl.textContent = t("admin-members.couldNotLoadThe") + err.message;
         statusEl.classList.add("error");
       }
     }
@@ -203,7 +208,7 @@
         const { data } = await supabaseClient.auth.getSession();
         const session = data && data.session;
         updateTheme(session);
-        if (!session || !(await isAdmin(supabaseClient, session.user.id))) throw new Error("접근 불가");
+        if (!session || !(await isAdmin(supabaseClient, session.user.id))) throw new Error(t("common.accessDenied"));
       } catch (err) {
         location.replace("index.html"); // 화면은 숨겨진 채로 이동
         return;

@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -15,61 +16,64 @@
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>가계부</title>
+  <title data-i18n="menu.budget">가계부</title>
 </head>
 <body class="page-budget">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <nav class="site-nav">
-      <a href="mypage.html">마이페이지</a>
-      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <a href="mypage.html" data-i18n="nav.mypage">마이페이지</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
       <div class="menu-panel" id="menuPanel" hidden>
-        <a href="notice.html">공지사항</a>
-        <a href="board.html">자유게시판</a>
-        <a href="booking.html">상담 신청</a>
-        <a href="materials.html">자료실</a>
-        <a href="vote.html">투표</a>
-        <a href="chat.html">채팅</a>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+        <a href="board.html" data-i18n="common.freeBoard">자유게시판</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
       </div>
     </nav>
   </header>
   <main>
-    <h1>가계부</h1>
+    <h1 data-i18n="menu.budget">가계부</h1>
 
     <div class="month-row">
-      <label for="month">월 선택</label>
+      <label for="month" data-i18n="budget.selectMonth">월 선택</label>
       <input type="month" id="month">
     </div>
     <dl class="summary">
-      <div><dt>수입 합계</dt><dd class="income" id="incomeTotal">-</dd></div>
-      <div><dt>지출 합계</dt><dd class="expense" id="expenseTotal">-</dd></div>
-      <div><dt>잔액</dt><dd id="balance">-</dd></div>
+      <div><dt data-i18n="budget.totalIncome">수입 합계</dt><dd class="income" id="incomeTotal">-</dd></div>
+      <div><dt data-i18n="budget.totalExpenses">지출 합계</dt><dd class="expense" id="expenseTotal">-</dd></div>
+      <div><dt data-i18n="budget.balance">잔액</dt><dd id="balance">-</dd></div>
     </dl>
 
     <!-- novalidate: 브라우저 기본 말풍선 대신 아래 오류 문구를 보여준다 -->
     <form class="budget-card" id="budgetForm" novalidate>
       <div class="field">
-        <label for="item">항목 이름</label>
+        <label for="item" data-i18n="budget.itemName">항목 이름</label>
         <input type="text" id="item" maxlength="100" autocomplete="off">
       </div>
       <div class="field">
-        <label for="amount">금액 (원)</label>
-        <input type="text" id="amount" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="숫자만 입력">
+        <label for="amount" data-i18n="budget.amountKrw">금액 (원)</label>
+        <input type="text" id="amount" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="숫자만 입력" data-i18n-attr="placeholder:budget.numbersOnly">
       </div>
       <fieldset class="field type-options">
-        <legend>구분</legend>
-        <label><input type="radio" name="type" value="수입"> 수입</label>
-        <label><input type="radio" name="type" value="지출" checked> 지출</label>
+        <legend data-i18n="budget.type">구분</legend>
+        <label><input type="radio" name="type" value="수입"> <span data-i18n="budget.income">수입</span></label>
+        <label><input type="radio" name="type" value="지출" checked> <span data-i18n="budget.expense">지출</span></label>
       </fieldset>
-      <button type="submit" class="submit-btn" id="submitBtn">저장</button>
+      <button type="submit" class="submit-btn" id="submitBtn" data-i18n="common.save">저장</button>
       <p class="form-result" id="result" aria-live="polite"></p>
     </form>
 
     <section class="records">
-      <h2>기록</h2>
+      <h2 data-i18n="budget.records">기록</h2>
       <p class="list-error" id="listError" role="alert"></p>
       <ul class="record-list" id="recordList"></ul>
-      <p class="list-status" id="listStatus" aria-live="polite">불러오는 중...</p>
+      <p class="list-status" id="listStatus" aria-live="polite" data-i18n="common.loading">불러오는 중...</p>
     </section>
   </main>
 
@@ -107,12 +111,12 @@
     }
 
     function won(value) {
-      return value.toLocaleString("ko-KR") + "원";
+      return t("budget.won", { n: value.toLocaleString(locale()) });
     }
 
     function errorMessage(err, prefix) {
       const message = String((err && err.message) || err);
-      if (message.includes("budget_amount_check")) return "금액은 0보다 커야 합니다";
+      if (message.includes("budget_amount_check")) return t("budget.theAmountMustBe");
       return prefix + ": " + message;
     }
 
@@ -159,7 +163,7 @@
       const income = record.type === "수입";
       const amount = makeText("span", "record-amount " + (income ? "income" : "expense"),
         (income ? "+" : "-") + won(Number(record.amount)));
-      const remove = makeText("button", "record-delete", "삭제");
+      const remove = makeText("button", "record-delete", t("common.delete"));
       remove.type = "button";
       remove.addEventListener("click", () => deleteRecord(record, remove));
       li.append(body, amount, remove);
@@ -177,7 +181,7 @@
       listEl.replaceChildren();
       listErrorEl.textContent = "";
       renderTotals(false);
-      setListStatus("불러오는 중...");
+      setListStatus(t("common.loading"));
       try {
         const [start, end] = monthRange(monthInput.value);
         const rows = [];
@@ -200,16 +204,16 @@
         records = rows;
         listEl.replaceChildren(...records.map(makeItem));
         renderTotals(true);
-        setListStatus(records.length ? "" : "이 달의 기록이 없습니다");
+        setListStatus(records.length ? "" : t("budget.noRecordsThisMonth"));
       } catch (err) {
         if (request !== requestId) return;
         setListStatus("");
-        listErrorEl.textContent = errorMessage(err, "기록을 불러오지 못했어요");
+        listErrorEl.textContent = errorMessage(err, t("budget.couldNotLoadRecords"));
       }
     }
 
     async function deleteRecord(record, button) {
-      if (!confirm("'" + record.item + "' 기록을 삭제할까요?")) return;
+      if (!confirm(t("budget.deleteAsk", { item: record.item }))) return;
       button.disabled = true;
       listErrorEl.textContent = "";
       const request = requestId;
@@ -221,7 +225,7 @@
           .select("id");
         if (error) throw error;
         // 정책에 막히면 오류 없이 0건이 삭제된다
-        if (!data || data.length === 0) throw new Error("권한이 없거나 이미 삭제된 기록입니다");
+        if (!data || data.length === 0) throw new Error(t("budget.noPermissionOrThe"));
         if (request !== requestId) { // 그사이 목록을 다시 불러왔으면 새로 가져온다
           loadRecords();
           return;
@@ -229,9 +233,9 @@
         records = records.filter((r) => r.id !== record.id);
         button.closest("li").remove();
         renderTotals(true);
-        setListStatus(records.length ? "" : "이 달의 기록이 없습니다");
+        setListStatus(records.length ? "" : t("budget.noRecordsThisMonth"));
       } catch (err) {
-        listErrorEl.textContent = errorMessage(err, "삭제에 실패했어요");
+        listErrorEl.textContent = errorMessage(err, t("common.couldNotDelete2"));
         button.disabled = false;
       }
     }
@@ -255,35 +259,35 @@
       const amountText = amountInput.value.trim();
       const type = form.elements.type.value;
       if (!item) {
-        showResult("항목 이름을 입력해주세요", false);
+        showResult(t("budget.pleaseEnterAnItem"), false);
         itemInput.focus();
         return;
       }
       if (!/^\d+$/.test(amountText)) {
-        showResult("금액은 숫자만 입력해주세요", false);
+        showResult(t("budget.pleaseEnterNumbersOnly"), false);
         amountInput.focus();
         return;
       }
       const amount = Number(amountText);
       if (amount <= 0) {
-        showResult("금액은 0보다 커야 합니다", false);
+        showResult(t("budget.theAmountMustBe"), false);
         amountInput.focus();
         return;
       }
 
       setSaving(true);
-      showResult("저장 중...", true);
+      showResult(t("common.saving"), true);
       try {
         // user_id는 보내지 않는다 (데이터베이스가 자동으로 채운다)
         const { error } = await supabaseClient.from("budget").insert({ item: item, amount: amount, type: type });
         if (error) throw error;
         itemInput.value = "";
         amountInput.value = "";
-        showResult("저장했어요", true);
+        showResult(t("common.saved2"), true);
         monthInput.value = currentMonth(); // 새 기록은 이번 달에 들어가므로 이번 달을 보여준다
         loadRecords();
       } catch (err) {
-        showResult(errorMessage(err, "저장에 실패했어요"), false);
+        showResult(errorMessage(err, t("common.couldNotSave2")), false);
       }
       setSaving(false);
       itemInput.focus();

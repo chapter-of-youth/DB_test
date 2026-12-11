@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -13,34 +14,37 @@
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>채팅</title>
+  <title data-i18n="menu.chat">채팅</title>
 </head>
 <body class="page-chat">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <nav class="site-nav">
-      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
-      <a href="login.html" id="loginLink">로그인</a>
-      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <a href="mypage.html" id="myPageLink" hidden data-i18n="nav.mypage">마이페이지</a>
+      <a href="login.html" id="loginLink" data-i18n="nav.login">로그인</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
       <div class="menu-panel" id="menuPanel" hidden>
-        <a href="notice.html">공지사항</a>
-        <a href="board.html">자유게시판</a>
-        <a href="booking.html">상담 신청</a>
-        <a href="materials.html">자료실</a>
-        <a href="vote.html">투표</a>
-        <a href="chat.html">채팅</a>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+        <a href="board.html" data-i18n="common.freeBoard">자유게시판</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
       </div>
     </nav>
   </header>
   <main>
-    <h1>채팅</h1>
+    <h1 data-i18n="menu.chat">채팅</h1>
 
-    <section class="online" aria-label="지금 접속 중">
-      <h2>지금 접속 중 <span id="onlineCount"></span></h2>
+    <section class="online" aria-label="지금 접속 중" data-i18n-attr="aria-label:chat.onlineNow">
+      <h2><span data-i18n="chat.onlineNow">지금 접속 중</span> <span id="onlineCount"></span></h2>
       <ul class="online-list" id="onlineList"></ul>
     </section>
 
-    <p class="chat-status" id="status" aria-live="polite">연결 중...</p>
+    <p class="chat-status" id="status" aria-live="polite" data-i18n="common.connecting">연결 중...</p>
 
     <ul class="message-list" id="messageList" aria-live="polite"></ul>
 
@@ -48,9 +52,9 @@
 
     <!-- novalidate: 브라우저 기본 말풍선 대신 아래 오류 문구를 보여준다 -->
     <form class="chat-form" id="chatForm" novalidate>
-      <label class="visually-hidden" for="text">메시지</label>
-      <input type="text" id="text" maxlength="500" autocomplete="off" placeholder="메시지를 입력하세요" disabled>
-      <button type="submit" id="sendBtn" disabled>보내기</button>
+      <label class="visually-hidden" for="text" data-i18n="contact.message">메시지</label>
+      <input type="text" id="text" maxlength="500" autocomplete="off" placeholder="메시지를 입력하세요" disabled data-i18n-attr="placeholder:chat.typeAMessage">
+      <button type="submit" id="sendBtn" disabled data-i18n="contact.send">보내기</button>
     </form>
     <p class="form-result" id="result" role="alert"></p>
   </main>
@@ -81,7 +85,7 @@
 
     // ----- 이름 정하기 -----
     function guestName() {
-      return "손님" + String(Math.floor(Math.random() * 1000)).padStart(3, "0");
+      return t("chat.guest") + String(Math.floor(Math.random() * 1000)).padStart(3, "0");
     }
 
     function randomKey() {
@@ -111,7 +115,7 @@
     function timeText(at) {
       const date = new Date(at);
       if (isNaN(date)) return "";
-      return date.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+      return date.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
     }
 
     function makeText(tag, className, text) {
@@ -139,8 +143,8 @@
     function renderTyping() {
       const names = [...typers.keys()];
       if (names.length === 0) typingEl.textContent = "";
-      else if (names.length === 1) typingEl.textContent = names[0] + " 님이 입력 중...";
-      else typingEl.textContent = names[0] + " 님 외 " + (names.length - 1) + "명이 입력 중...";
+      else if (names.length === 1) typingEl.textContent = t("chat.typingOne", { name: names[0] });
+      else typingEl.textContent = t("chat.typingMany", { name: names[0], n: names.length - 1 });
     }
 
     function removeTyper(name) {
@@ -174,7 +178,7 @@
         .map((metas) => metas[0] && metas[0].name)
         .filter((name) => typeof name === "string" && name)
         .sort((a, b) => a.localeCompare(b, "ko"));
-      onlineCountEl.textContent = "(" + names.length + "명)";
+      onlineCountEl.textContent = t("chat.online", { n: names.length });
       onlineListEl.replaceChildren(...names.map((name) =>
         makeText("li", name === myName ? "me" : "", name)));
     }
@@ -198,7 +202,7 @@
           if (payload && typeof payload.name === "string") removeTyper(payload.name); // 메시지가 오면 입력 중 표시는 바로 지운다
           if (!payload || typeof payload.text !== "string" || !payload.text.trim()) return;
           addMessage({
-            name: typeof payload.name === "string" && payload.name ? payload.name : "이름 없음",
+            name: typeof payload.name === "string" && payload.name ? payload.name : t("common.noName"),
             text: payload.text.slice(0, 500),
             at: payload.at
           }, false);
@@ -217,9 +221,9 @@
             }
             textInput.focus();
           } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-            setConnected(false, "연결이 끊겼어요. 다시 연결하는 중...");
+            setConnected(false, t("common.disconnectedReconnecting"));
           } else if (status === "CLOSED") {
-            setConnected(false, "연결이 닫혔어요. 새로고침해 주세요");
+            setConnected(false, t("chat.theConnectionClosedPlease"));
           }
         });
     }
@@ -238,12 +242,12 @@
       resultEl.textContent = "";
       try {
         const result = await channel.send({ type: "broadcast", event: "msg", payload: message });
-        if (result !== "ok") throw new Error(result === "timed out" ? "응답 시간이 지났어요" : String(result));
+        if (result !== "ok") throw new Error(result === "timed out" ? t("common.theRequestTimedOut") : String(result));
         // broadcast는 나에게 돌아오지 않으므로 내 말풍선은 직접 추가한다
         addMessage(message, true);
         textInput.value = "";
       } catch (err) {
-        resultEl.textContent = "보내지 못했어요: " + err.message;
+        resultEl.textContent = t("contact.fail") + err.message;
       }
       sendBtn.disabled = !connected;
       textInput.focus();

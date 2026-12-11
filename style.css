@@ -2984,7 +2984,7 @@ html:has(.page-home) {
   color: var(--heading);
 }
 
-.page-attendance .roster h2 span {
+.page-attendance .roster h2 #count {
   color: var(--link);
 }
 
@@ -3385,7 +3385,7 @@ html:has(.page-home) {
 }
 
 /* 완료율 막대 */
-.page-schedule .progress-section h2 span {
+.page-schedule .progress-section h2 #rateText {
   color: var(--link);
 }
 
@@ -3957,4 +3957,303 @@ html:has(.page-home) {
 @media (max-width: 720px) {
   .page-shuttle main { padding: 32px 12px; }
   .page-shuttle .shuttle-card { padding: 16px; }
+}
+
+/* ==========================================================
+   작업 스타일 추천 (recommend.html)  — body.page-recommend
+   ========================================================== */
+.page-recommend main {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 48px 24px 72px;
+}
+
+.page-recommend h1 {
+  margin: 0 0 8px;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--heading);
+}
+
+.page-recommend .recommend-lead {
+  margin: 0 0 28px;
+  color: var(--muted);
+}
+
+.page-recommend .recommend-card {
+  padding: 28px 24px;
+  background: var(--box);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.page-recommend .recommend-card[hidden] {
+  display: none;
+}
+
+.page-recommend .recommend-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.page-recommend .recommend-bar {
+  flex: 1;
+  height: 10px;
+  overflow: hidden;
+  background: var(--blue-50);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.page-recommend .recommend-fill {
+  width: 0;
+  height: 100%;
+  background: var(--blue-700);
+  transition: width 0.25s;
+}
+
+.page-recommend .recommend-step {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--link);
+}
+
+.page-recommend .recommend-question {
+  margin: 0 0 20px;
+  font-size: 22px;
+  color: var(--heading);
+}
+
+.page-recommend .recommend-options {
+  display: grid;
+  gap: 10px;
+}
+
+.page-recommend .recommend-option,
+.page-recommend .recommend-plain,
+.page-recommend .recommend-main {
+  padding: 14px 18px;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.page-recommend .recommend-option {
+  color: var(--text);
+  background: var(--box);
+  border: 1px solid var(--line);
+}
+
+.page-recommend .recommend-option:hover,
+.page-recommend .recommend-option[aria-pressed="true"] {
+  color: var(--on-main);
+  background: var(--blue-700);
+  border-color: var(--blue-700);
+}
+
+.page-recommend .recommend-plain {
+  color: var(--link);
+  background: transparent;
+  border: 1px solid var(--line);
+}
+
+.page-recommend .recommend-plain:hover {
+  background: var(--blue-50);
+}
+
+.page-recommend .recommend-plain[hidden] {
+  display: none;
+}
+
+.page-recommend #prevBtn {
+  margin-top: 20px;
+}
+
+.page-recommend .recommend-result {
+  text-align: center;
+}
+
+.page-recommend .recommend-kicker {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.page-recommend .recommend-name {
+  margin: 6px 0 10px;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--heading);
+}
+
+.page-recommend .recommend-desc {
+  margin: 0 0 24px;
+}
+
+.page-recommend .recommend-main {
+  display: block;
+  color: var(--on-main);
+  background: var(--blue-700);
+}
+
+.page-recommend .recommend-main:hover {
+  opacity: 0.9;
+}
+
+.page-recommend .recommend-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.page-recommend .recommend-actions .recommend-plain {
+  flex: 1;
+}
+
+.page-recommend .recommend-toast {
+  min-height: 24px;
+  margin: 14px 0 0;
+  font-weight: 700;
+  color: var(--link);
+}
+
+/* ==========================================================
+   작업물 챗봇 (chatbot.html)  — body.page-chatbot
+   ========================================================== */
+.page-chatbot main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px 24px 56px;
+}
+
+.page-chatbot h1 {
+  margin: 0 0 20px;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--heading);
+}
+
+.page-chatbot .chatbot-box {
+  padding: 16px;
+  background: var(--box);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.page-chatbot .chatbot-log {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 380px;
+  padding: 4px;
+  overflow-y: auto;
+}
+
+.page-chatbot .bubble {
+  max-width: 80%;
+  padding: 10px 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  border-radius: 16px;
+}
+
+.page-chatbot .bubble.me {
+  align-self: flex-end;
+  color: var(--on-main);
+  background: var(--blue-700);
+  border-bottom-right-radius: 4px;
+}
+
+.page-chatbot .bubble.bot {
+  align-self: flex-start;
+  color: var(--text);
+  background: var(--blue-50);
+  border: 1px solid var(--line);
+  border-bottom-left-radius: 4px;
+}
+
+.page-chatbot .bubble.thinking {
+  color: var(--muted);
+}
+
+.page-chatbot .chatbot-form {
+  display: flex;
+  flex-wrap: nowrap; /* 휴대폰에서도 입력칸과 보내기 버튼이 한 줄에 있게 한다 */
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.page-chatbot .chatbot-form input {
+  flex: 1 1 0;
+  min-width: 0; /* 좁은 화면에서 입력칸이 줄어들 수 있게 */
+  padding: 12px 14px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.page-chatbot .chatbot-form button {
+  flex: 0 0 auto;
+  padding: 12px 18px;
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap; /* "보내기"가 두 줄로 깨지지 않게 */
+  color: var(--on-main);
+  background: var(--blue-700);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.page-chatbot .chatbot-form button:disabled,
+.page-chatbot .example-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.page-chatbot .chatbot-examples-title {
+  margin: 18px 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.page-chatbot .chatbot-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.page-chatbot .example-btn {
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: var(--link);
+  background: var(--box);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.page-chatbot .example-btn:hover:not(:disabled) {
+  background: var(--blue-50);
+}
+
+.page-chatbot .chatbot-note {
+  margin: 16px 0 0;
+  font-size: 12px;
+  text-align: center;
+  color: var(--muted);
 }

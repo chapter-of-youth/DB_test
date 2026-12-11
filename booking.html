@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -15,63 +16,66 @@
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>상담 시간 신청</title>
+  <title data-i18n="booking.bookAConsultationTime">상담 시간 신청</title>
 </head>
 <body class="page-booking">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <nav class="site-nav">
-      <a href="mypage.html">마이페이지</a>
-      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <a href="mypage.html" data-i18n="nav.mypage">마이페이지</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
       <div class="menu-panel" id="menuPanel" hidden>
-        <a href="notice.html">공지사항</a>
-        <a href="board.html">자유게시판</a>
-        <a href="booking.html">상담 신청</a>
-        <a href="materials.html">자료실</a>
-        <a href="vote.html">투표</a>
-        <a href="chat.html">채팅</a>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+        <a href="board.html" data-i18n="common.freeBoard">자유게시판</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
       </div>
     </nav>
   </header>
   <main>
-    <h1>상담 시간 신청</h1>
+    <h1 data-i18n="booking.bookAConsultationTime">상담 시간 신청</h1>
     <!-- novalidate: 브라우저 기본 말풍선 대신 아래 오류 문구를 보여준다 -->
     <form class="booking-card" id="bookingForm" novalidate>
       <div class="field">
-        <span class="field-label">날짜</span>
+        <span class="field-label" data-i18n="booking.date">날짜</span>
         <div class="calendar">
           <div class="calendar-head">
-            <button type="button" class="month-btn" id="prevMonth" aria-label="이전 달">‹</button>
+            <button type="button" class="month-btn" id="prevMonth" aria-label="이전 달" data-i18n-attr="aria-label:booking.previousMonth">‹</button>
             <strong id="monthTitle" aria-live="polite"></strong>
-            <button type="button" class="month-btn" id="nextMonth" aria-label="다음 달">›</button>
+            <button type="button" class="month-btn" id="nextMonth" aria-label="다음 달" data-i18n-attr="aria-label:booking.nextMonth">›</button>
           </div>
           <div class="calendar-grid calendar-week" aria-hidden="true">
-            <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+            <span data-i18n="common.sun">일</span><span data-i18n="common.mon">월</span><span data-i18n="common.tue">화</span><span data-i18n="common.wed">수</span><span data-i18n="common.thu">목</span><span data-i18n="common.fri">금</span><span data-i18n="common.sat">토</span>
           </div>
           <div class="calendar-grid" id="calendarDays"></div>
         </div>
       </div>
       <div class="field">
-        <span class="field-label" id="timeLabel">상담 시간 (한국 시간)</span>
+        <span class="field-label" id="timeLabel" data-i18n="booking.consultationTimeKoreaTime">상담 시간 (한국 시간)</span>
         <div class="slot-list" id="slotList" role="group" aria-labelledby="timeLabel"></div>
         <p class="slot-status" id="slotStatus" aria-live="polite"></p>
       </div>
       <div class="field">
-        <label for="name">이름</label>
+        <label for="name" data-i18n="contact.name">이름</label>
         <input type="text" id="name" maxlength="50" autocomplete="name">
       </div>
       <div class="field">
-        <label for="topic">상담 주제</label>
+        <label for="topic" data-i18n="booking.consultationTopic">상담 주제</label>
         <input type="text" id="topic" maxlength="200">
       </div>
-      <button type="submit" class="submit-btn" id="submitBtn">신청</button>
+      <button type="submit" class="submit-btn" id="submitBtn" data-i18n="booking.apply">신청</button>
       <p class="form-result" id="result" aria-live="polite"></p>
     </form>
 
     <section class="my-bookings">
-      <h2>내 신청 내역</h2>
+      <h2 data-i18n="booking.myRequests">내 신청 내역</h2>
       <ul class="booking-list" id="bookingList"></ul>
-      <p class="list-status" id="listStatus" aria-live="polite">불러오는 중...</p>
+      <p class="list-status" id="listStatus" aria-live="polite" data-i18n="common.loading">불러오는 중...</p>
     </section>
   </main>
 
@@ -84,7 +88,7 @@
       "승인": "approved", approved: "approved",
       "거절": "rejected", rejected: "rejected"
     };
-    const STATUS_LABEL = { pending: "대기", approved: "승인", rejected: "거절" };
+    const STATUS_LABEL = { pending: t("common.pending"), approved: t("common.approve"), rejected: t("common.reject") };
 
     const form = document.getElementById("bookingForm");
     const monthTitleEl = document.getElementById("monthTitle");
@@ -129,7 +133,7 @@
       return new Date(Date.UTC(y, m - 1 + count, 1)).toISOString().slice(0, 7);
     }
 
-    const slotFormat = new Intl.DateTimeFormat("ko-KR", {
+    const slotFormat = new Intl.DateTimeFormat(locale(), {
       timeZone: "Asia/Seoul",
       year: "numeric", month: "2-digit", day: "2-digit", weekday: "short",
       hour: "2-digit", minute: "2-digit", hourCycle: "h23"
@@ -137,7 +141,7 @@
 
     function errorMessage(err, prefix) {
       const message = String((err && err.message) || err);
-      if (message.includes("row-level security")) return "지난 시간이거나 신청할 수 없는 시간입니다";
+      if (message.includes("row-level security")) return t("booking.thatTimeHasPassed");
       return prefix + ": " + message;
     }
 
@@ -172,7 +176,7 @@
         const at = date ? makeSlot(date, time).getTime() : NaN;
         const booked = !!bookedTimes && bookedTimes.has(at);
         const past = at <= Date.now();
-        button.textContent = booked ? time + " 예약됨" : time;
+        button.textContent = booked ? t("booking.booked", { time }) : time;
         button.disabled = saving || !date || !bookedTimes || booked || past;
         if ((booked || past) && selectedTime === time) selectedTime = null;
         button.setAttribute("aria-pressed", String(selectedTime === time));
@@ -187,7 +191,7 @@
       const [y, m] = viewMonth.split("-").map(Number);
       const firstWeekday = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
       const dayCount = new Date(Date.UTC(y, m, 0)).getUTCDate();
-      monthTitleEl.textContent = y + "년 " + m + "월";
+      monthTitleEl.textContent = t("booking.monthTitle", { y, m });
       const blanks = Array.from({ length: firstWeekday }, () => document.createElement("span"));
       dayButtons = Array.from({ length: dayCount }, (_, i) => {
         const date = viewMonth + "-" + String(i + 1).padStart(2, "0");
@@ -221,10 +225,10 @@
         button.disabled = saving || date < today;
         button.classList.toggle("today", date === today);
         button.setAttribute("aria-pressed", String(date === selectedDate));
-        button.children[1].textContent = count ? "예약 " + count : "";
-        button.children[2].textContent = mine ? "내 신청" : "";
+        button.children[1].textContent = count ? t("booking.reservedCount", { n: count }) : "";
+        button.children[2].textContent = mine ? t("booking.mine") : "";
         button.setAttribute("aria-label",
-          date + (count ? ", 예약 " + count : "") + (mine ? ", 내 신청" : ""));
+          date + (count ? ", " + t("booking.reservedCount", { n: count }) : "") + (mine ? ", " + t("booking.mine") : ""));
       });
       prevMonthBtn.disabled = saving || viewMonth <= today.slice(0, 7);
       nextMonthBtn.disabled = saving;
@@ -240,7 +244,7 @@
     // 보이는 달의 승인된 시간을 가져온다
     async function loadMonth() {
       const request = ++slotRequest;
-      if (!bookedTimes) setSlotStatus("예약 현황을 확인하는 중...");
+      if (!bookedTimes) setSlotStatus(t("booking.checkingAvailability"));
       render();
       try {
         const start = makeSlot(viewMonth + "-01", "00:00");
@@ -253,11 +257,11 @@
         if (error) throw error;
         if (request !== slotRequest) return;
         bookedTimes = new Set(data.map((row) => new Date(row.slot).getTime()));
-        setSlotStatus(selectedDate ? "" : "날짜를 먼저 골라주세요");
+        setSlotStatus(selectedDate ? "" : t("booking.pleasePickADate"));
       } catch (err) {
         if (request !== slotRequest) return;
         bookedTimes = null;
-        setSlotStatus(errorMessage(err, "예약 현황을 불러오지 못했어요. 날짜를 다시 골라주세요"), true);
+        setSlotStatus(errorMessage(err, t("booking.couldNotLoadAvailability")), true);
       }
       render();
     }
@@ -304,30 +308,30 @@
       const name = nameInput.value.trim();
       const topic = topicInput.value.trim();
       if (!date) {
-        showResult("날짜를 골라주세요", false);
+        showResult(t("booking.pleasePickADate2"), false);
         const firstDay = dayButtons.find((button) => !button.disabled);
         if (firstDay) firstDay.focus();
         return;
       }
       if (!selectedTime) {
-        showResult("상담 시간을 골라주세요", false);
+        showResult(t("booking.pleasePickAConsultation"), false);
         return;
       }
       if (!name || !topic) {
-        showResult("이름과 상담 주제를 입력해주세요", false);
+        showResult(t("booking.pleaseEnterYourName"), false);
         (name ? topicInput : nameInput).focus();
         return;
       }
       const at = makeSlot(date, selectedTime);
       if (at.getTime() <= Date.now()) {
-        showResult("지난 시간이거나 신청할 수 없는 시간입니다", false);
+        showResult(t("booking.thatTimeHasPassed"), false);
         render();
         return;
       }
       const slot = at.toISOString();
 
       setSaving(true);
-      showResult("신청 중...", true);
+      showResult(t("booking.submitting"), true);
       try {
         const { data: mine, error: checkError } = await supabaseClient
           .from("bookings")
@@ -337,7 +341,7 @@
           .limit(1);
         if (checkError) throw checkError;
         if (mine.length > 0) {
-          showResult("이미 같은 시간에 신청했습니다", false);
+          showResult(t("booking.youAlreadyRequestedThis"), false);
           setSaving(false);
           return;
         }
@@ -349,12 +353,12 @@
 
         topicInput.value = "";
         selectedTime = null;
-        showResult("신청했어요", true);
+        showResult(t("booking.requestSent"), true);
         setSaving(false);
         loadMonth();
         loadBookings();
       } catch (err) {
-        showResult(errorMessage(err, "신청에 실패했어요"), false);
+        showResult(errorMessage(err, t("booking.couldNotSendThe")), false);
         setSaving(false);
         loadMonth(); // 그사이 예약 현황이 바뀌었을 수 있다
       }
@@ -387,7 +391,7 @@
         makeText("span", "booking-badge " + (key || ""), STATUS_LABEL[key] || booking.status || "-")
       );
       if (key === "pending") {
-        const button = makeText("button", "cancel-btn", "취소");
+        const button = makeText("button", "cancel-btn", t("booking.cancel"));
         button.type = "button";
         button.addEventListener("click", () => cancelBooking(booking, button));
         item.appendChild(button);
@@ -411,17 +415,17 @@
           .filter((booking) => STATUS[booking.status] !== "rejected")
           .map((booking) => dateInKorea(new Date(booking.slot).getTime())));
         renderCalendar();
-        setListStatus(data.length ? "" : "아직 신청한 상담이 없어요");
+        setListStatus(data.length ? "" : t("booking.youHavenTRequested"));
       } catch (err) {
         if (request !== listRequest) return;
-        setListStatus(errorMessage(err, "신청 내역을 불러오지 못했어요"), true);
+        setListStatus(errorMessage(err, t("booking.couldNotLoadYour")), true);
       }
     }
 
     async function cancelBooking(booking, button) {
-      if (!confirm(slotFormat.format(new Date(booking.slot)) + " 신청을 취소할까요?")) return;
+      if (!confirm(t("booking.cancelAsk", { when: slotFormat.format(new Date(booking.slot)) }))) return;
       button.disabled = true;
-      setListStatus("취소 중...");
+      setListStatus(t("common.cancelling"));
       try {
         // 그사이 승인·거절된 신청은 지우지 않도록 상태도 함께 확인한다.
         // 권한이 없으면 오류 없이 0건이 지워지므로, 지워진 줄을 돌려받아 확인한다.
@@ -434,10 +438,10 @@
           .select("id");
         if (error) throw error;
         await loadBookings();
-        if (data.length === 0) setListStatus("취소하지 못했어요. 이미 처리되었거나 취소할 수 없는 신청이에요", true);
+        if (data.length === 0) setListStatus(t("booking.couldNotCancelThe"), true);
         loadMonth();
       } catch (err) {
-        setListStatus(errorMessage(err, "취소에 실패했어요"), true);
+        setListStatus(errorMessage(err, t("booking.couldNotCancel")), true);
         button.disabled = false;
       }
     }

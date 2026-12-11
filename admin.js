@@ -20,11 +20,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     // 관리자가 아니면 링크를 아예 만들지 않는다
     const panel = nav.querySelector(".menu-panel") || nav; // 햄버거 메뉴 안에 넣는다
     [
-      ["admin-inquiries.html", "문의 관리"],
-      ["admin-bookings.html", "상담 관리"],
-      ["admin-materials.html", "자료 관리"],
-      ["admin-members.html", "회원 명단"],
-      ["attendance.html", "출석"]
+      ["admin-inquiries.html", t("common.inquiryAdmin")],
+      ["admin-bookings.html", t("common.bookingAdmin")],
+      ["admin-materials.html", t("common.resourceAdmin")],
+      ["admin-members.html", t("common.memberList")],
+      ["attendance.html", t("common.attendance")]
     ].forEach(([href, text]) => {
       const link = document.createElement("a");
       link.href = href;

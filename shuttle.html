@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -15,44 +16,47 @@
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>셔틀버스</title>
+  <title data-i18n="menu.shuttle">셔틀버스</title>
 </head>
 <body class="page-shuttle">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <nav class="site-nav">
-      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
-      <a href="login.html" id="authLink">로그인</a>
-      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <a href="mypage.html" id="myPageLink" hidden data-i18n="nav.mypage">마이페이지</a>
+      <a href="login.html" id="authLink" data-i18n="nav.login">로그인</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
       <div class="menu-panel" id="menuPanel" hidden>
-        <a href="notice.html">공지사항</a>
-        <a href="board.html">자유게시판</a>
-        <a href="booking.html">상담 신청</a>
-        <a href="materials.html">자료실</a>
-        <a href="vote.html">투표</a>
-        <a href="shuttle.html">셔틀버스</a>
-        <a href="chat.html">채팅</a>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+        <a href="board.html" data-i18n="common.freeBoard">자유게시판</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="shuttle.html" data-i18n="menu.shuttle">셔틀버스</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
       </div>
     </nav>
   </header>
   <main>
-    <h1>셔틀버스</h1>
-    <p class="shuttle-lead">셔틀버스의 현재 위치를 실시간으로 확인해 보세요.</p>
+    <h1 data-i18n="menu.shuttle">셔틀버스</h1>
+    <p class="shuttle-lead" data-i18n="shuttle.checkTheShuttleBus">셔틀버스의 현재 위치를 실시간으로 확인해 보세요.</p>
 
     <section class="shuttle-card">
       <div class="shuttle-modes">
-        <button type="button" class="shuttle-btn" id="driverBtn">기사님 화면</button>
-        <button type="button" class="shuttle-btn active" id="passengerBtn">승객 화면</button>
+        <button type="button" class="shuttle-btn" id="driverBtn" data-i18n="shuttle.driverView">기사님 화면</button>
+        <button type="button" class="shuttle-btn active" id="passengerBtn" data-i18n="shuttle.passengerView">승객 화면</button>
       </div>
 
       <div class="shuttle-controls" id="driverControls" hidden>
-        <button type="button" class="shuttle-btn" id="realBtn" disabled>내 실제 위치 보내기</button>
-        <button type="button" class="shuttle-btn" id="demoBtn" disabled>노선 따라 시험 운행</button>
-        <button type="button" class="shuttle-btn" id="stopBtn" disabled>멈추기</button>
+        <button type="button" class="shuttle-btn" id="realBtn" disabled data-i18n="shuttle.sendMyRealLocation">내 실제 위치 보내기</button>
+        <button type="button" class="shuttle-btn" id="demoBtn" disabled data-i18n="shuttle.testRunAlongThe">노선 따라 시험 운행</button>
+        <button type="button" class="shuttle-btn" id="stopBtn" disabled data-i18n="shuttle.stop">멈추기</button>
       </div>
 
-      <p class="shuttle-status" id="connStatus">연결 중입니다</p>
-      <p class="shuttle-status" id="lastTime">마지막 위치 받은 시간: 아직 없음</p>
+      <p class="shuttle-status" id="connStatus" data-i18n="common.connecting2">연결 중입니다</p>
+      <p class="shuttle-status" id="lastTime" data-i18n="shuttle.lastLocationReceivedNone">마지막 위치 받은 시간: 아직 없음</p>
       <p class="shuttle-status" id="sendStatus" hidden></p>
     </section>
 
@@ -83,10 +87,10 @@
 
     // ----- 지도 -----
     const STOPS = [
-      { name: "강남역", lat: 37.4979, lng: 127.0276 },
-      { name: "역삼역", lat: 37.5007, lng: 127.0365 },
-      { name: "선릉역", lat: 37.5045, lng: 127.0490 },
-      { name: "삼성역", lat: 37.5088, lng: 127.0631 }
+      { name: t("shuttle.gangnamStation"), lat: 37.4979, lng: 127.0276 },
+      { name: t("shuttle.yeoksamStation"), lat: 37.5007, lng: 127.0365 },
+      { name: t("shuttle.seolleungStation"), lat: 37.5045, lng: 127.0490 },
+      { name: t("shuttle.samseongStation"), lat: 37.5088, lng: 127.0631 }
     ];
     const map = L.map("map").setView([37.5035, 127.045], 14);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(map);
@@ -107,7 +111,7 @@
       } else {
         busMarker.setLatLng([lat, lng]);
       }
-      lastTimeEl.textContent = "마지막 위치 받은 시간: " + new Date(at).toLocaleTimeString("ko-KR");
+      lastTimeEl.textContent = t("shuttle.lastLocationReceived") + new Date(at).toLocaleTimeString(locale());
     }
 
     // ----- 채널 -----
@@ -124,7 +128,7 @@
       } else {
         connStatus.hidden = false;
         connStatus.textContent = status === "CHANNEL_ERROR" || status === "TIMED_OUT"
-          ? "연결에 실패했어요. 새로고침해주세요" : "연결 중입니다";
+          ? t("shuttle.couldNotConnectPlease") : t("common.connecting2");
         stopSending(); // 연결이 끊기면 보내기를 멈춘다
       }
       updateButtons();
@@ -162,11 +166,11 @@
     }
 
     realBtn.addEventListener("click", () => {
-      if (!navigator.geolocation) { setSendStatus("이 브라우저는 위치 기능을 지원하지 않아요", true); return; }
-      setSendStatus("내 실제 위치를 보내는 중...");
+      if (!navigator.geolocation) { setSendStatus(t("shuttle.thisBrowserDoesnT"), true); return; }
+      setSendStatus(t("shuttle.sendingMyRealLocation"));
       watchId = navigator.geolocation.watchPosition(
         (pos) => sendPos(pos.coords.latitude, pos.coords.longitude),
-        (err) => { stopSending(); setSendStatus("위치를 가져오지 못했어요: " + err.message, true); },
+        (err) => { stopSending(); setSendStatus(t("shuttle.couldNotGetYour") + err.message, true); },
         { enableHighAccuracy: true }
       );
       updateButtons();
@@ -192,7 +196,7 @@
     demoBtn.addEventListener("click", () => {
       const points = routePoints();
       let index = 0;
-      setSendStatus("노선을 따라 시험 운행 중...");
+      setSendStatus(t("shuttle.testRunAlongThe2"));
       const tick = () => {
         sendPos(points[index][0], points[index][1]);
         index = (index + 1) % points.length;
@@ -225,7 +229,7 @@
         const session = data && data.session;
         updateTheme(session);
         if (session) {
-          authLink.textContent = "로그아웃";
+          authLink.textContent = t("nav.logout");
           authLink.dataset.loggedIn = "true";
           document.getElementById("myPageLink").hidden = false;
         }

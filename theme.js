@@ -46,9 +46,9 @@
     var buttons = document.querySelectorAll(".theme-toggle");
     for (var i = 0; i < buttons.length; i++) {
       // 누르면 바뀔 모드를 아이콘으로 보여준다 (라이트일 때 달, 다크일 때 해)
-      var label = dark ? "라이트 모드" : "다크 모드";
+      var label = dark ? t("common.lightMode") : t("common.darkMode");
       buttons[i].innerHTML = dark ? SUN_ICON : MOON_ICON;
-      buttons[i].setAttribute("aria-label", label + "로 바꾸기"); // 화면 읽기 프로그램용
+      buttons[i].setAttribute("aria-label", t("theme.switchTo", { label })); // 화면 읽기 프로그램용
       buttons[i].title = label; // 마우스를 올리면 보이는 안내
     }
   }

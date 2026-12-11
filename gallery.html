@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -13,38 +14,41 @@
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>갤러리</title>
+  <title data-i18n="menu.gallery">갤러리</title>
 </head>
 <body class="page-gallery">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <nav class="site-nav">
-      <a href="mypage.html" id="myPageLink" hidden>마이페이지</a>
-      <a href="login.html" id="authLink">로그인</a>
-      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <a href="mypage.html" id="myPageLink" hidden data-i18n="nav.mypage">마이페이지</a>
+      <a href="login.html" id="authLink" data-i18n="nav.login">로그인</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
       <div class="menu-panel" id="menuPanel" hidden>
-        <a href="notice.html">공지사항</a>
-        <a href="board.html">자유게시판</a>
-        <a href="booking.html">상담 신청</a>
-        <a href="materials.html">자료실</a>
-        <a href="vote.html">투표</a>
-        <a href="gallery.html">갤러리</a>
-        <a href="chat.html">채팅</a>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+        <a href="board.html" data-i18n="common.freeBoard">자유게시판</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="gallery.html" data-i18n="menu.gallery">갤러리</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
       </div>
     </nav>
   </header>
   <main>
-    <h1>갤러리</h1>
-    <p class="gallery-lead">함께 나누는 사진을 모아 보세요. 사진을 누르면 크게 볼 수 있어요.</p>
+    <h1 data-i18n="menu.gallery">갤러리</h1>
+    <p class="gallery-lead" data-i18n="gallery.browseThePhotosWe">함께 나누는 사진을 모아 보세요. 사진을 누르면 크게 볼 수 있어요.</p>
 
     <section class="gallery-card" id="uploadCard" hidden>
-      <h2>사진 올리기</h2>
+      <h2 data-i18n="gallery.uploadPhotos">사진 올리기</h2>
       <form class="gallery-upload" id="uploadForm">
         <input type="file" id="fileInput" accept="image/*" multiple>
-        <input type="text" id="captionInput" maxlength="200" placeholder="사진 설명 (한 줄)">
-        <input type="text" id="albumInput" list="albumList" maxlength="30" placeholder="앨범 (비우면 일상)">
+        <input type="text" id="captionInput" maxlength="200" placeholder="사진 설명 (한 줄)" data-i18n-attr="placeholder:gallery.photoCaptionOneLine">
+        <input type="text" id="albumInput" list="albumList" maxlength="30" placeholder="앨범 (비우면 일상)" data-i18n-attr="placeholder:gallery.albumLeaveBlankFor">
         <datalist id="albumList"></datalist>
-        <button type="submit" class="primary-btn" id="uploadBtn">올리기</button>
+        <button type="submit" class="primary-btn" id="uploadBtn" data-i18n="gallery.upload">올리기</button>
       </form>
     </section>
 
@@ -56,11 +60,11 @@
   </main>
 
   <div class="lightbox" id="lightbox" hidden>
-    <button type="button" class="lightbox-close" id="lbClose" aria-label="닫기">✕</button>
-    <button type="button" class="lightbox-prev" id="lbPrev" aria-label="이전 사진">‹</button>
+    <button type="button" class="lightbox-close" id="lbClose" aria-label="닫기" data-i18n-attr="aria-label:common.close">✕</button>
+    <button type="button" class="lightbox-prev" id="lbPrev" aria-label="이전 사진" data-i18n-attr="aria-label:gallery.previousPhoto">‹</button>
     <img id="lbImg" alt="">
     <p class="lightbox-caption" id="lbCaption"></p>
-    <button type="button" class="lightbox-next" id="lbNext" aria-label="다음 사진">›</button>
+    <button type="button" class="lightbox-next" id="lbNext" aria-label="다음 사진" data-i18n-attr="aria-label:gallery.nextPhoto">›</button>
   </div>
 
   <script>
@@ -106,7 +110,7 @@
         .order("created_at", { ascending: false })
         .order("id", { ascending: false });
       if (error) {
-        setMessage("사진을 불러오지 못했어요: " + error.message, true);
+        setMessage(t("gallery.couldNotLoadPhotos") + error.message, true);
         return;
       }
       photos = data;
@@ -135,7 +139,7 @@
         return tab;
       };
       albumTabs.replaceChildren(
-        makeTab(null, "전체", photos.length),
+        makeTab(null, t("common.all"), photos.length),
         ...Array.from(counts, ([name, count]) => makeTab(name, name, count))
       );
       albumList.replaceChildren(...Array.from(counts.keys(), (name) => {
@@ -153,7 +157,7 @@
         const open = document.createElement("button");
         open.type = "button";
         open.className = "gallery-thumb";
-        open.setAttribute("aria-label", (photo.caption || "사진") + " 크게 보기");
+        open.setAttribute("aria-label", t("gallery.enlarge", { name: photo.caption || t("gallery.photo") }));
         const img = document.createElement("img");
         img.src = photo.image_url;
         img.alt = photo.caption || "";
@@ -165,14 +169,14 @@
           const del = document.createElement("button");
           del.type = "button";
           del.className = "gallery-delete";
-          del.textContent = "삭제";
+          del.textContent = t("common.delete");
           del.addEventListener("click", () => deletePhoto(photo, del));
           li.appendChild(del);
         }
         return li;
       }));
-      if (!photos.length) setMessage("등록된 사진이 없습니다");
-      else if (messageEl.textContent === "등록된 사진이 없습니다") setMessage("");
+      if (!photos.length) setMessage(t("gallery.noPhotosYet"));
+      else if (messageEl.textContent === t("gallery.noPhotosYet")) setMessage("");
     }
 
     // ----- 크게 보기 -----
@@ -223,7 +227,7 @@
         img.src = objectUrl;
         await new Promise((resolve, reject) => {
           img.onload = resolve;
-          img.onerror = () => reject(new Error("이미지를 읽지 못했어요"));
+          img.onerror = () => reject(new Error(t("gallery.couldNotReadThe")));
         });
         const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
         const canvas = document.createElement("canvas");
@@ -234,7 +238,7 @@
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         return await new Promise((resolve, reject) => {
-          canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("이미지를 변환하지 못했어요")),
+          canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error(t("gallery.couldNotConvertThe"))),
             "image/jpeg", 0.8);
         });
       } finally {
@@ -246,7 +250,7 @@
       e.preventDefault();
       if (uploadBtn.disabled) return;
       const files = Array.from(fileInput.files);
-      if (!files.length) { setMessage("올릴 사진을 선택해주세요", true); return; }
+      if (!files.length) { setMessage(t("gallery.pleaseChoosePhotosTo"), true); return; }
       const caption = captionInput.value.trim();
       const album = albumInput.value.trim() || DEFAULT_ALBUM;
       uploadBtn.disabled = true;
@@ -254,10 +258,10 @@
       const failed = [];
       for (const file of files) {
         const label = (done + 1) + "/" + files.length;
-        setMessage(label + " · 크기 줄이는 중...");
+        setMessage(label + t("gallery.resizing"));
         try {
           const blob = await compressImage(file);
-          setMessage(label + " · " + mb(file.size) + " → " + mb(blob.size) + " · 올리는 중...");
+          setMessage(label + " · " + mb(file.size) + " → " + mb(blob.size) + t("gallery.uploading"));
           const jpgName = safeName(file.name).replace(/\.[^.]*$/, "") + ".jpg";
           const path = userId + "/" + Date.now() + "_" + jpgName;
           const up = await supabaseClient.storage.from("gallery").upload(path, blob, { contentType: "image/jpeg" });
@@ -279,25 +283,25 @@
       if (!failed.length) captionInput.value = "";
       await loadPhotos();
       setMessage(failed.length
-        ? (files.length - failed.length) + "장 올렸고, 실패: " + failed.join(", ")
-        : files.length + "장을 모두 올렸어요", failed.length > 0);
+        ? t("gallery.partial", { n: files.length - failed.length, failed: failed.join(", ") })
+        : t("gallery.allDone", { n: files.length }), failed.length > 0);
     });
 
     // ----- 삭제 -----
     async function deletePhoto(photo, button) {
-      if (!confirm("이 사진을 삭제할까요?")) return;
+      if (!confirm(t("gallery.deleteThisPhoto"))) return;
       button.disabled = true;
       try {
         // image_url에서 "/gallery/" 뒤 부분을 꺼내 버킷 안 경로로 쓴다
         const marker = "/gallery/";
         const at = photo.image_url.indexOf(marker);
-        if (at === -1) throw new Error("사진 파일 경로를 찾을 수 없어요");
+        if (at === -1) throw new Error(t("gallery.couldNotFindThe"));
         const filePath = decodeURIComponent(photo.image_url.slice(at + marker.length).split("?")[0]);
         // 파일을 먼저 지운다. 지워진 파일이 없으면(빈 배열) 권한이 없는 것이다
         const removed = await supabaseClient.storage.from("gallery").remove([filePath]);
         if (removed.error) throw removed.error;
         if (!removed.data || !removed.data.length) {
-          setMessage("사진 파일을 지울 권한이 없습니다", true);
+          setMessage(t("gallery.youDonTHave"), true);
           button.disabled = false;
           return;
         }
@@ -305,14 +309,14 @@
           .from("photos").delete().eq("id", photo.id).select("id");
         if (error) throw error;
         if (!data.length) {
-          setMessage("권한이 없습니다", true);
+          setMessage(t("common.youDonTHave"), true);
           button.disabled = false;
           return;
         }
         setMessage("");
         await loadPhotos();
       } catch (err) {
-        setMessage("삭제에 실패했어요: " + err.message, true);
+        setMessage(t("common.couldNotDelete") + err.message, true);
         button.disabled = false;
       }
     }
@@ -324,7 +328,7 @@
         updateTheme(session);
         if (session) {
           userId = session.user.id;
-          authLink.textContent = "로그아웃";
+          authLink.textContent = t("nav.logout");
           authLink.dataset.loggedIn = "true";
           document.getElementById("myPageLink").hidden = false;
           document.getElementById("uploadCard").hidden = false;

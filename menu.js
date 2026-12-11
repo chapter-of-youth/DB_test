@@ -11,7 +11,7 @@
     if (!button || !panel) return;
     panel.hidden = !open;
     button.setAttribute("aria-expanded", String(open));
-    button.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
+    button.setAttribute("aria-label", open ? t("menu.closeMenu") : t("common.openMenu"));
   }
 
   function isOpen() {
@@ -21,10 +21,10 @@
 
   // 로그인한 사람에게만 보이는 링크. 로그인하지 않았으면 아예 만들지 않는다
   const MEMBER_LINKS = [
-    ["todo.html", "할 일", "menu.todo"],
-    ["budget.html", "가계부", "menu.budget"],
-    ["img_reading.html", "이미지 읽기", "menu.imgReading"],
-    ["schedule.html", "내 스케줄", "menu.schedule"]
+    ["todo.html", t("menu.todo")],
+    ["budget.html", t("menu.budget")],
+    ["img_reading.html", t("menu.imgReading")],
+    ["schedule.html", t("menu.schedule")]
   ];
 
   document.addEventListener("DOMContentLoaded", async () => {
@@ -34,8 +34,7 @@
     if (!panel.querySelector('a[href="gallery.html"]')) {
       const gallery = document.createElement("a");
       gallery.href = "gallery.html";
-      gallery.textContent = "갤러리";
-      gallery.dataset.i18n = "menu.gallery";
+      gallery.textContent = t("menu.gallery");
       const chat = panel.querySelector('a[href="chat.html"]');
       if (chat) chat.before(gallery);
       else panel.append(gallery);
@@ -44,29 +43,25 @@
     if (!panel.querySelector('a[href="shuttle.html"]')) {
       const shuttle = document.createElement("a");
       shuttle.href = "shuttle.html";
-      shuttle.textContent = "셔틀버스";
-      shuttle.dataset.i18n = "menu.shuttle";
+      shuttle.textContent = t("menu.shuttle");
       const chat = panel.querySelector('a[href="chat.html"]');
       if (chat) chat.before(shuttle);
       else panel.append(shuttle);
     }
-    if (window.applyI18n) applyI18n(); // i18n.js가 있으면 새로 만든 링크도 고른 언어로
     if (typeof supabaseClient === "undefined") return;
     try {
       const { data } = await supabaseClient.auth.getSession();
       if (!data || !data.session) return;
-      const links = MEMBER_LINKS.map(([href, text, key]) => {
+      const links = MEMBER_LINKS.map(([href, text]) => {
         const link = document.createElement("a");
         link.href = href;
         link.textContent = text;
-        link.dataset.i18n = key;
         return link;
       });
       // "투표" 아래에 둔다 (관리자 메뉴보다 위)
       const vote = panel.querySelector('a[href="vote.html"]');
       if (vote) vote.after(...links);
       else panel.append(...links);
-      if (window.applyI18n) applyI18n();
     } catch (err) {
       console.warn("회원 메뉴 표시 실패:", err.message);
     }

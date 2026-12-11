@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/i18n.js"></script>
   <script>
     const SUPABASE_URL = "https://vmhltibaukvjcnmljvou.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cZqwCUHk88E42CLh541yOA_vsKCF0wi";
@@ -15,36 +16,39 @@
   <script src="menu.js"></script>
   <script src="comment-notify.js"></script>
   <link rel="stylesheet" href="style.css">
-  <title>할 일</title>
+  <title data-i18n="menu.todo">할 일</title>
 </head>
 <body class="page-todo">
   <header class="site-header">
-    <a class="logo" href="index.html"><span class="logo-mark">DB</span>DB 테스트</a>
+    <a class="logo" href="index.html"><span class="logo-mark">DB</span><span data-i18n="hero.title">DB 테스트</span></a>
     <nav class="site-nav">
-      <a href="mypage.html">마이페이지</a>
-      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel">☰</button>
+      <a href="mypage.html" data-i18n="nav.mypage">마이페이지</a>
+      <button type="button" class="menu-btn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menuPanel" data-i18n-attr="aria-label:common.openMenu">☰</button>
+      <button type="button" class="lang-btn" aria-label="언어 전환 / Switch language"><span data-lang="ko">KO</span> | <span data-lang="en">EN</span></button>
       <div class="menu-panel" id="menuPanel" hidden>
-        <a href="notice.html">공지사항</a>
-        <a href="board.html">자유게시판</a>
-        <a href="booking.html">상담 신청</a>
-        <a href="materials.html">자료실</a>
-        <a href="vote.html">투표</a>
-        <a href="chat.html">채팅</a>
+        <a href="notice.html" data-i18n="menu.notice">공지사항</a>
+        <a href="board.html" data-i18n="common.freeBoard">자유게시판</a>
+        <a href="booking.html" data-i18n="menu.booking">상담 신청</a>
+        <a href="materials.html" data-i18n="menu.materials">자료실</a>
+        <a href="vote.html" data-i18n="menu.vote">투표</a>
+        <a href="recommend.html" data-i18n="menu.recommend">추천</a>
+        <a href="chatbot.html" data-i18n="menu.chatbot">챗봇</a>
+        <a href="chat.html" data-i18n="menu.chat">채팅</a>
       </div>
     </nav>
   </header>
   <main>
-    <h1>할 일</h1>
+    <h1 data-i18n="menu.todo">할 일</h1>
     <section class="todo-card">
       <form class="todo-form" id="todoForm" novalidate>
-        <input type="text" id="todoInput" aria-label="할 일" placeholder="할 일을 입력하세요" maxlength="200" autocomplete="off">
-        <input type="date" id="dueInput" aria-label="마감일" title="마감일 (선택)" max="9999-12-31">
-        <button type="submit" id="addBtn">추가</button>
+        <input type="text" id="todoInput" aria-label="할 일" placeholder="할 일을 입력하세요" maxlength="200" autocomplete="off" data-i18n-attr="aria-label:menu.todo;placeholder:todo.enterAToDo">
+        <input type="date" id="dueInput" aria-label="마감일" title="마감일 (선택)" max="9999-12-31" data-i18n-attr="aria-label:todo.dueDate;title:todo.dueDateOptional">
+        <button type="submit" id="addBtn" data-i18n="todo.add">추가</button>
       </form>
-      <label class="hide-done"><input type="checkbox" id="hideDone"> 완료된 항목 숨기기</label>
+      <label class="hide-done"><input type="checkbox" id="hideDone"> <span data-i18n="todo.hideCompletedItems">완료된 항목 숨기기</span></label>
       <p class="todo-error" id="todoError" role="alert"></p>
       <ul class="todo-list" id="todoList"></ul>
-      <p class="todo-status" id="todoStatus" aria-live="polite">불러오는 중...</p>
+      <p class="todo-status" id="todoStatus" aria-live="polite" data-i18n="common.loading">불러오는 중...</p>
     </section>
   </main>
 
@@ -90,8 +94,8 @@
         li.hidden = hideDoneEl.checked && li.classList.contains("done");
       });
       if (!loaded) return;
-      if (items.length === 0) statusEl.textContent = "등록된 할 일이 없습니다";
-      else if (items.every((li) => li.hidden)) statusEl.textContent = "완료된 항목이 숨겨져 있어요";
+      if (items.length === 0) statusEl.textContent = t("todo.noToDosYet");
+      else if (items.every((li) => li.hidden)) statusEl.textContent = t("todo.completedItemsAreHidden");
       else statusEl.textContent = "";
     }
 
@@ -110,14 +114,14 @@
       if (todo.due_date) {
         const due = document.createElement("span");
         due.className = "todo-due";
-        due.textContent = "마감일 " + todo.due_date;
+        due.textContent = t("todo.due") + todo.due_date;
         text.appendChild(due);
       }
       label.append(check, text);
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "todo-delete";
-      remove.textContent = "삭제";
+      remove.textContent = t("common.delete");
       li.append(label, remove);
       li.classList.toggle("done", check.checked);
       li.dataset.due = todo.due_date || "";
@@ -141,11 +145,11 @@
             .select("id");
           if (error) throw error;
           // 정책에 막히면 오류 없이 0건이 수정된다
-          if (!data || data.length === 0) throw new Error("권한이 없거나 이미 삭제된 항목입니다");
+          if (!data || data.length === 0) throw new Error(t("todo.noPermissionOrThe"));
         } catch (err) {
           check.checked = !done; // 저장하지 못했으면 되돌린다
           li.classList.toggle("done", !done);
-          showError("변경에 실패했어요: " + err.message);
+          showError(t("todo.couldNotChangeIt") + err.message);
         }
         setBusy(false);
         applyFilter(); // 저장이 끝난 뒤에 숨긴다
@@ -161,11 +165,11 @@
             .eq("id", todo.id)
             .select("id");
           if (error) throw error;
-          if (!data || data.length === 0) throw new Error("권한이 없거나 이미 삭제된 항목입니다");
+          if (!data || data.length === 0) throw new Error(t("todo.noPermissionOrThe"));
           li.remove();
           applyFilter();
         } catch (err) {
-          showError("삭제에 실패했어요: " + err.message);
+          showError(t("common.couldNotDelete") + err.message);
           setBusy(false);
         }
       });
@@ -197,7 +201,7 @@
         applyFilter();
       } catch (err) {
         statusEl.textContent = "";
-        showError("할 일을 불러오지 못했어요. 새로고침해주세요: " + err.message);
+        showError(t("todo.couldNotLoadTo") + err.message);
       }
     }
 
@@ -212,7 +216,7 @@
       }
       // 날짜를 일부만 입력하면 값이 비어 보이므로, 마감일 없이 저장되지 않게 알려준다
       if (dueInput.validity.badInput || !dueInput.validity.valid) {
-        showError("마감일을 끝까지 입력하거나 비워주세요");
+        showError(t("todo.enterTheFullDue"));
         dueInput.focus();
         return;
       }
@@ -235,7 +239,7 @@
         dueInput.value = "";
         applyFilter();
       } catch (err) {
-        showError("추가에 실패했어요: " + err.message);
+        showError(t("todo.couldNotAddIt") + err.message);
       }
       addBtn.disabled = false;
       input.readOnly = false;

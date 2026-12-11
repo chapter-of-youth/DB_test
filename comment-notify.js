@@ -41,7 +41,7 @@
     const toast = document.createElement("button");
     toast.type = "button";
     toast.className = "comment-toast";
-    toast.textContent = "새 댓글: " + preview; // HTML이 실행되지 않게 textContent로 넣는다
+    toast.textContent = t("comment-notify.newComment") + preview; // HTML이 실행되지 않게 textContent로 넣는다
     toast.addEventListener("click", () => {
       location.href = "board-detail.html?id=" + encodeURIComponent(comment.board_id);
     });
